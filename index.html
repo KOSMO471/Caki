@@ -1,0 +1,3187 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Çakı — Tarayıcı Tabanlı Araçlar</title>
+<meta name="description" content="Çakı: Tarayıcıda çalışan sade ve çok amaçlı araç seti.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<style>
+:root {
+  --bg: #f4f3ef;
+  --surface: #ffffff;
+  --surface-2: #eae8e1;
+  --elevated: var(--surface);
+  --text: #181917;
+  --muted: #575953;
+  --border: var(--surface-2);
+  --border-strong: var(--muted);
+  --accent: #c87d1e;
+  --accent-hover: #b36d15;
+  --accent-ink: #ffffff;
+  --ok: #1f7a44;
+  --ok-bg: var(--surface-2);
+  --err: #b8292f;
+  --err-bg: var(--surface-2);
+  --scrim: var(--text);
+  --radius-card: 16px;
+  --radius-ctrl: 10px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141513;
+    --surface: #1d1f1b;
+    --surface-2: #272a24;
+    --elevated: var(--surface);
+    --text: #f3f2ed;
+    --muted: #a6a89f;
+    --border: var(--surface-2);
+    --border-strong: var(--muted);
+    --accent: #e09a38;
+    --accent-hover: #eba94c;
+    --accent-ink: #141513;
+    --ok: #52c47d;
+    --ok-bg: var(--surface-2);
+    --err: #f06a6a;
+    --err-bg: var(--surface-2);
+    --scrim: var(--text);
+  }
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  background: var(--elevated);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 19px;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.menu-btn {
+  display: none;
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.menu-btn:focus-visible,
+.nav-link:focus-visible,
+.btn:focus-visible,
+.input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+.calc-keys button:focus-visible,
+.conv-row .c:focus-visible,
+.shades div:focus-visible,
+.dropzone:focus-visible,
+.chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.layout {
+  display: flex;
+  align-items: flex-start;
+}
+
+.sidebar {
+  width: 260px;
+  flex: 0 0 260px;
+  position: sticky;
+  top: 60px;
+  height: calc(100vh - 60px);
+  overflow-y: auto;
+  padding: 16px 12px 56px;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 24px 28px 72px;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.nav-group {
+  margin-bottom: 18px;
+}
+
+.nav-title {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 6px 12px;
+  font-weight: 600;
+}
+
+.nav-link {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  margin-bottom: 2px;
+  border-radius: 9px;
+  border: none;
+  background: none;
+  color: var(--text);
+  font-size: 14px;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+
+.nav-link:hover {
+  background: var(--surface-2);
+}
+
+.nav-link:active {
+  transform: scale(0.99);
+}
+
+.nav-link.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.tool-panel {
+  display: none;
+}
+
+.tool-panel.active {
+  display: block;
+  animation: panelIn 0.16s ease;
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.panel-head h2 {
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin: 0 0 4px;
+}
+
+.panel-head p {
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+.sub-band {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.label {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+
+.input,
+textarea,
+select {
+  width: 100%;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-ctrl);
+  padding: 9px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.14s ease;
+}
+
+.input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--accent);
+}
+
+textarea {
+  resize: vertical;
+  min-height: 92px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.color-input {
+  height: 42px;
+  padding: 3px;
+  cursor: pointer;
+}
+
+.color-input.tall {
+  height: 64px;
+}
+
+select {
+  cursor: pointer;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--muted);
+  margin: 6px 0;
+  cursor: pointer;
+}
+
+.check input {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.btn {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border: none;
+  border-radius: var(--radius-ctrl);
+  padding: 9px 15px;
+  font-weight: 700;
+  font-size: 13.5px;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.14s ease, transform 0.1s ease, opacity 0.14s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+
+.btn.ghost:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .grid-2,
+  .grid-3,
+  .grid-4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1060px) {
+  .grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.stat-box {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.result {
+  margin-top: 12px;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  word-break: break-all;
+}
+
+.status {
+  margin-top: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  min-height: 20px;
+  border-radius: var(--radius-ctrl);
+}
+
+.status.ok {
+  color: var(--ok);
+  background: var(--ok-bg);
+  padding: 8px 12px;
+}
+
+.status.err {
+  color: var(--err);
+  background: var(--err-bg);
+  padding: 8px 12px;
+}
+
+.err {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--err);
+  min-height: 18px;
+}
+
+.hint {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+  min-height: 18px;
+}
+
+.preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-ctrl);
+  padding: 16px;
+  min-height: 210px;
+}
+
+.checkerboard {
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(45deg, var(--surface-2) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--surface-2) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--surface-2) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--surface-2) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+.dropzone {
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-card);
+  padding: 24px 18px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--surface-2);
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.dropzone:hover,
+.dropzone.drag {
+  border-color: var(--accent);
+}
+
+.chip {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.chip.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.tag {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.out-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+@media (max-width: 860px) {
+  .out-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.out-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-ctrl);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.out-thumb {
+  height: 112px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  overflow: hidden;
+}
+
+.out-thumb img {
+  max-height: 94px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.qr-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+.qr-box img,
+.qr-box canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.calc-display {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-ctrl);
+  padding: 14px 16px;
+  text-align: right;
+  margin-bottom: 12px;
+  min-height: 84px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.calc-expr {
+  color: var(--muted);
+  font-size: 13.5px;
+  font-family: var(--font-mono);
+  min-height: 20px;
+  word-break: break-all;
+}
+
+.calc-result {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--accent);
+  word-break: break-all;
+  font-family: var(--font-mono);
+}
+
+.calc-keys {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.calc-keys button {
+  padding: 12px 0;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 15px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.12s ease, transform 0.1s ease;
+}
+
+.calc-keys button:hover {
+  background: var(--surface);
+}
+
+.calc-keys button:active {
+  transform: scale(0.96);
+}
+
+.calc-keys button.op {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.calc-keys button.fn {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.calc-keys button.eq {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  border-color: var(--accent);
+}
+
+.swatch {
+  height: 92px;
+  border-radius: var(--radius-ctrl);
+  border: 1px solid var(--border-strong);
+}
+
+.shades {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.shades div {
+  height: 36px;
+  border-radius: 7px;
+  cursor: pointer;
+  border: 1px solid var(--border-strong);
+  transition: transform 0.12s ease;
+}
+
+.shades div:hover {
+  transform: translateY(-2px);
+}
+
+.ct-preview {
+  padding: 18px;
+  border-radius: var(--radius-ctrl);
+  border: 1px solid var(--border-strong);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.badges span {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+}
+
+.badges span.pass {
+  border-color: var(--ok);
+  color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.badges span.fail {
+  border-color: var(--err);
+  color: var(--err);
+  background: var(--err-bg);
+}
+
+.conv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.conv-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px 14px;
+}
+
+.conv-row .k {
+  flex: 0 0 140px;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.conv-row .v {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.conv-row .c {
+  flex: 0 0 auto;
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  border-radius: 7px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+
+.conv-row .c:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.empty {
+  color: var(--muted);
+  font-size: 13.5px;
+  text-align: center;
+  padding: 18px;
+}
+
+.hidden {
+  display: none;
+}
+
+.toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translate(-50%, 12px);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-size: 13.5px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: 200;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.overlay {
+  position: fixed;
+  inset: 60px 0 0 0;
+  background: var(--scrim);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+  z-index: 55;
+}
+
+.overlay.show {
+  opacity: 0.45;
+  pointer-events: auto;
+}
+
+@media (max-width: 900px) {
+  .menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sidebar {
+    position: fixed;
+    top: 60px;
+    left: 0;
+    bottom: 0;
+    height: auto;
+    z-index: 60;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+    width: 268px;
+  }
+  .sidebar.open {
+    transform: none;
+  }
+  .main {
+    padding: 18px 16px 70px;
+  }
+  .panel-head h2 {
+    font-size: 21px;
+  }
+  .conv-row {
+    flex-wrap: wrap;
+  }
+  .conv-row .k {
+    flex: 0 0 100%;
+  }
+}
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 440px;
+  overflow-y: auto;
+}
+
+.file-item-btn {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 8px 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text);
+  font-family: inherit;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+.file-item-btn:hover {
+  background: var(--surface-2);
+}
+
+.file-item-btn:active {
+  transform: scale(0.985);
+}
+
+.file-item-btn[aria-selected="true"] {
+  background: var(--surface-2);
+  border-color: var(--accent);
+}
+
+.file-name-row {
+  font-size: 13.5px;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.file-sub-row {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.meta-key {
+  font-weight: 600;
+  width: 34%;
+  word-break: break-word;
+}
+
+.meta-val {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+table#mdTableBody td,
+#mdTableBody td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+#mdTableBody tr:last-child td {
+  border-bottom: none;
+}
+
+.md-preview-img {
+  max-width: 100%;
+  max-height: 220px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 6px;
+  align-self: flex-start;
+}
+
+.md-preview-av {
+  max-width: 100%;
+  max-height: 200px;
+  border-radius: 6px;
+}
+
+.md-preview-text {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool-panel.active,
+  .toast,
+  .overlay,
+  .sidebar,
+  .btn,
+  .nav-link,
+  .calc-keys button,
+  .shades div,
+  .chip,
+  .dropzone {
+    animation: none;
+    transition: none;
+  }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Menü">
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <line x1="2" y1="4.5" x2="16" y2="4.5"></line>
+      <line x1="2" y1="9" x2="16" y2="9"></line>
+      <line x1="2" y1="13.5" x2="16" y2="13.5"></line>
+    </svg>
+  </button>
+  <a class="brand" href="#imgconv"><span class="brand-mark">Ç</span><span>Çakı</span></a>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="nav-group">
+      <div class="nav-title">Görsel Araçları</div>
+      <button class="nav-link" data-tool="imgconv">Görsel Biçim Dönüştürücü</button>
+      <button class="nav-link" data-tool="imgedit">Kırpma, Boyut &amp; Filigran</button>
+      <button class="nav-link" data-tool="metadata">Yerel Meta Veri Okuyucu</button>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">Veri &amp; Metin</div>
+      <button class="nav-link" data-tool="csvjson">CSV ↔ JSON Dönüştürücü</button>
+      <button class="nav-link" data-tool="texttools">Metin &amp; Satır Araçları</button>
+      <button class="nav-link" data-tool="timestamp">Zaman Damgası &amp; Süre</button>
+      <button class="nav-link" data-tool="converters">Kod &amp; Format Sistemleri</button>
+    </div>
+    <div class="nav-group">
+      <div class="nav-title">Tasarım &amp; Şifre</div>
+      <button class="nav-link" data-tool="qr">QR &amp; Barkod</button>
+      <button class="nav-link" data-tool="color">Renk &amp; Kontrast</button>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+
+    <section class="tool-panel" id="imgconv">
+      <div class="panel-head">
+        <h2>Görsel Biçim Dönüştürücü</h2>
+        <p>PNG, JPG, WebP, GIF, BMP, SVG veya ICO dosyalarını dönüştürün ve çoklu boyut çıktısı alın.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+            <span class="label" style="margin:0;">Kaynak Görsel</span>
+            <button type="button" class="btn ghost hidden" id="icClearBtn" style="padding:5px 10px;font-size:12px;">Temizle</button>
+          </div>
+          <div class="dropzone" id="icDropZone" role="button" tabindex="0">
+            <input type="file" id="icFileInput" accept="image/*,.ico,.cur,.bmp,.svg,.webp,.avif" class="hidden">
+            <div style="font-weight:700;">Dosyayı buraya bırakın veya seçin</div>
+            <div class="hint" style="margin-top:4px;">ICO katman ayrıştırma ve çoklu boyut desteği aktif</div>
+          </div>
+          <div id="icSourceBox" class="hidden" style="margin-top:14px;">
+            <div class="checkerboard" style="border-radius:10px;border:1px solid var(--border);padding:12px;display:flex;justify-content:center;min-height:170px;">
+              <img id="icPreviewImg" alt="Kaynak önizleme" style="max-height:210px;max-width:100%;object-fit:contain;border-radius:6px;">
+            </div>
+            <div class="grid-4" style="margin-top:12px;">
+              <div class="stat-box"><div class="label">Biçim</div><div class="mono" id="icMetaExt" style="font-weight:700;">-</div></div>
+              <div class="stat-box"><div class="label">Boyut</div><div class="mono" id="icMetaDim" style="font-weight:700;">-</div></div>
+              <div class="stat-box"><div class="label">Ağırlık</div><div class="mono" id="icMetaSize" style="font-weight:700;">-</div></div>
+              <div class="stat-box"><div class="label">Katman</div><div class="mono" id="icMetaFrames" style="font-weight:700;">1</div></div>
+            </div>
+            <div id="icFramesBox" class="sub-band hidden">
+              <div class="label">ICO İçindeki Çözünürlükler</div>
+              <div id="icFramesChips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <label class="label" for="icTargetFormat">Hedef Biçim</label>
+          <select id="icTargetFormat" class="input">
+            <option value="png" selected>PNG (.png)</option>
+            <option value="ico">ICO (.ico)</option>
+            <option value="jpg">JPG (.jpg)</option>
+            <option value="webp">WEBP (.webp)</option>
+            <option value="bmp">BMP (.bmp)</option>
+            <option value="gif">GIF (.gif)</option>
+          </select>
+
+          <div id="icQualityBox" style="margin-top:12px;">
+            <div style="display:flex;justify-content:space-between;">
+              <label class="label" for="icQuality">Kalite</label>
+              <span class="mono" id="icQualityVal" style="font-size:12.5px;color:var(--muted);">92%</span>
+            </div>
+            <input type="range" id="icQuality" min="10" max="100" value="92" style="width:100%;accent-color:var(--accent);">
+          </div>
+
+          <div class="sub-band">
+            <label class="check" style="margin:0;color:var(--text);font-weight:600;">
+              <input type="checkbox" id="icMultiToggle" checked> Çoklu boyut ve katman çıktısı
+            </label>
+            <div class="hint" id="icMultiHint">Seçili boyutlarda ayrı çıktı veya çoklu ICO üretir.</div>
+
+            <div id="icExtractAllRow" class="hidden" style="margin-top:10px;">
+              <label class="check" style="margin:0;">
+                <input type="checkbox" id="icExtractAll" checked> ICO içindeki tüm gömülü boyutları ayrı dosya yap
+              </label>
+            </div>
+
+            <div id="icSizeBox" style="margin-top:10px;">
+              <div class="label" id="icSizeCount">3 boyut seçili</div>
+              <div id="icSizeChips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+              <div style="display:flex;gap:8px;margin-top:10px;">
+                <input type="number" id="icCustomSize" class="input mono" min="8" max="1024" placeholder="Özel px (ör. 96)">
+                <button type="button" class="btn ghost" id="icAddSize">Ekle</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn" id="icConvertBtn" disabled style="flex:1;">Dönüştür</button>
+          </div>
+          <div id="icStatus" class="status"></div>
+        </div>
+      </div>
+
+      <div class="card hidden" id="icOutputsSection">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <div style="font-weight:700;font-size:16px;">Üretilen Dosyalar</div>
+            <div class="hint" id="icOutputsSummary" style="margin:2px 0 0;"></div>
+          </div>
+          <button type="button" class="btn" id="icDownloadAll">Tümünü İndir</button>
+        </div>
+        <div id="icOutputsGrid" class="out-grid"></div>
+      </div>
+    </section>
+
+    <section class="tool-panel" id="imgedit">
+      <div class="panel-head">
+        <h2>Kırpma, Boyut &amp; Filigran</h2>
+        <p>Görseli oran kilidiyle boyutlandırın, döndürün/çevirin, kırpın ve köşeye filigran ekleyin.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <label class="label" for="edFileInput">Görsel Seç</label>
+          <input type="file" id="edFileInput" accept="image/*" class="input">
+
+          <div class="grid-2" style="margin-top:12px;">
+            <div>
+              <label class="label" for="edWidth">Genişlik (px)</label>
+              <input type="number" id="edWidth" class="input mono" min="1" max="4096" value="800">
+            </div>
+            <div>
+              <label class="label" for="edHeight">Yükseklik (px)</label>
+              <input type="number" id="edHeight" class="input mono" min="1" max="4096" value="600">
+            </div>
+          </div>
+          <label class="check" style="margin-top:8px;">
+            <input type="checkbox" id="edLockRatio" checked> En-boy oranını kilitle
+          </label>
+
+          <div class="grid-2" style="margin-top:12px;">
+            <div>
+              <label class="label" for="edRotate">Döndürme</label>
+              <select id="edRotate" class="input">
+                <option value="0">0°</option>
+                <option value="90">90° Saat Yönü</option>
+                <option value="180">180°</option>
+                <option value="270">270° (90° Ters)</option>
+              </select>
+            </div>
+            <div>
+              <label class="label" for="edCropRatio">Kırpma Oranı</label>
+              <select id="edCropRatio" class="input">
+                <option value="free">Orijinal / Serbest</option>
+                <option value="1:1">1:1 Kare</option>
+                <option value="4:3">4:3</option>
+                <option value="16:9">16:9</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn ghost" id="edFlipH">Yatay Çevir</button>
+            <button type="button" class="btn ghost" id="edFlipV">Dikey Çevir</button>
+          </div>
+
+          <div class="sub-band">
+            <div class="label">Köşe Filigranı</div>
+            <input type="text" id="edWmText" class="input" placeholder="Filigran metni (boşsa eklenmez)">
+            <div class="grid-3" style="margin-top:10px;">
+              <div>
+                <label class="label" for="edWmPos">Konum</label>
+                <select id="edWmPos" class="input">
+                  <option value="br">Sağ Alt</option>
+                  <option value="bl">Sol Alt</option>
+                  <option value="tr">Sağ Üst</option>
+                  <option value="tl">Sol Üst</option>
+                </select>
+              </div>
+              <div>
+                <label class="label" for="edWmColor">Renk</label>
+                <input type="color" id="edWmColor" value="#ffffff" class="input color-input">
+              </div>
+              <div>
+                <label class="label" for="edWmSize">Yazı Boyutu</label>
+                <input type="number" id="edWmSize" class="input mono" min="10" max="140" value="24">
+              </div>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn" id="edApplyBtn">Uygula</button>
+            <button type="button" class="btn ghost" id="edDownloadBtn">PNG İndir</button>
+          </div>
+          <div id="edStatus" class="status"></div>
+        </div>
+
+        <div class="card">
+          <div class="label">Önizleme</div>
+          <div class="checkerboard" style="border-radius:10px;border:1px solid var(--border);padding:12px;min-height:320px;display:flex;align-items:center;justify-content:center;">
+            <canvas id="edCanvas" style="max-width:100%;max-height:380px;border-radius:6px;"></canvas>
+          </div>
+          <div class="hint" id="edInfo">Bir görsel seçtiğinizde düzenleme önizlemesi görünür.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tool-panel" id="csvjson">
+      <div class="panel-head">
+        <h2>CSV ↔ JSON Dönüştürücü</h2>
+        <p>CSV tablo verisini JSON dizisine veya JSON nesne dizisini CSV'ye çevirin.</p>
+      </div>
+      <div class="card">
+        <div class="grid-3">
+          <div>
+            <label class="label" for="cjDelim">Ayırıcı</label>
+            <select id="cjDelim" class="input">
+              <option value=",">Virgül (,)</option>
+              <option value=";">Noktalı Virgül (;)</option>
+              <option value="\t">Sekme (Tab)</option>
+            </select>
+          </div>
+          <div>
+            <div class="label">Dönüşüm</div>
+            <div class="btn-row" style="margin:0;">
+              <button type="button" class="btn" id="cjToJson">CSV → JSON</button>
+              <button type="button" class="btn ghost" id="cjToCsv">JSON → CSV</button>
+            </div>
+          </div>
+          <div>
+            <div class="label">Kopya</div>
+            <button type="button" class="btn ghost" id="cjCopy" style="width:100%;">Çıktıyı Kopyala</button>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:14px;">
+          <div>
+            <label class="label" for="cjIn">Girdi</label>
+            <textarea id="cjIn" class="input" rows="10" placeholder="ad,sehir,puan&#10;Ada,Antalya,95&#10;Ege,Izmir,88"></textarea>
+          </div>
+          <div>
+            <label class="label" for="cjOut">Çıktı</label>
+            <textarea id="cjOut" class="input" rows="10" readonly></textarea>
+          </div>
+        </div>
+        <div id="cjStatus" class="status"></div>
+      </div>
+    </section>
+
+    <section class="tool-panel" id="texttools">
+      <div class="panel-head">
+        <h2>Metin &amp; Satır Araçları</h2>
+        <p>Satır sıralama, yinelenen satır temizliği, sayım, büyük/küçük harf ve slug üretimi.</p>
+      </div>
+      <div class="card">
+        <label class="label" for="ttIn">Metin</label>
+        <textarea id="ttIn" class="input" rows="6" placeholder="Metninizi buraya yazın..."></textarea>
+        <div class="grid-4" style="margin-top:12px;">
+          <div class="stat-box"><div class="label">Karakter</div><div class="mono" id="ttChars" style="font-weight:700;">0</div></div>
+          <div class="stat-box"><div class="label">Kelime</div><div class="mono" id="ttWords" style="font-weight:700;">0</div></div>
+          <div class="stat-box"><div class="label">Satır</div><div class="mono" id="ttLines" style="font-weight:700;">0</div></div>
+          <div class="stat-box"><div class="label">Benzersiz Satır</div><div class="mono" id="ttUnique" style="font-weight:700;">0</div></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" data-tt="sortAsc">A-Z Sırala</button>
+          <button type="button" class="btn ghost" data-tt="sortDesc">Z-A Sırala</button>
+          <button type="button" class="btn ghost" data-tt="dedup">Yinelenenleri Sil</button>
+          <button type="button" class="btn ghost" data-tt="trimEmpty">Boş Satırları Sil</button>
+          <button type="button" class="btn ghost" data-tt="upper">BÜYÜK HARF</button>
+          <button type="button" class="btn ghost" data-tt="lower">küçük harf</button>
+          <button type="button" class="btn ghost" data-tt="slug">Slug (URL)</button>
+          <button type="button" class="btn ghost" id="ttCopy">Kopyala</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="tool-panel" id="timestamp">
+      <div class="panel-head">
+        <h2>Zaman Damgası &amp; Süre</h2>
+        <p>Unix epoch saniye ve milisaniye değerlerini tarih saat ile çift yönlü çevirin.</p>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <div class="mono" id="tsNow" style="font-size:13.5px;color:var(--accent);font-weight:700;"></div>
+          <button type="button" class="btn ghost" id="tsUseNow">Şu Anı Kullan</button>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="label" for="tsEpochIn">Unix Zaman Damgası (s veya ms)</label>
+            <input type="text" id="tsEpochIn" class="input mono" placeholder="Örn: 1735689600 veya 1735689600000">
+            <div class="btn-row"><button type="button" class="btn" id="tsToDateBtn">Tarihe Çevir</button></div>
+            <div class="result" id="tsDateOut">—</div>
+            <div class="hint" id="tsIsoOut"></div>
+          </div>
+          <div class="sub-band" style="margin-top:0;padding-top:0;border-top:none;">
+            <label class="label" for="tsDateIn">Tarih ve Saat</label>
+            <input type="datetime-local" id="tsDateIn" class="input mono" step="1">
+            <div class="btn-row"><button type="button" class="btn" id="tsToEpochBtn">Damgaya Çevir</button></div>
+            <div class="result" id="tsEpochOut">—</div>
+            <div class="hint" id="tsMsOut"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <section class="tool-panel" id="converters">
+      <div class="panel-head">
+        <h2>Kod &amp; Format Sistemleri</h2>
+        <p>Base64, Base32, Base58, URL, Hex, Binary, Oktal, Morse, HTML ve Leet dönüşümleri.</p>
+      </div>
+      <div class="card">
+        <label class="label" for="convIn">Girdi</label>
+        <textarea id="convIn" class="input" rows="4" placeholder="Dönüştürülecek metni veya kodu yazın..."></textarea>
+        <div class="btn-row" style="align-items:flex-end;">
+          <div style="flex:1;min-width:200px;">
+            <label class="label" for="convFrom">Kaynak Format</label>
+            <select id="convFrom" class="input"></select>
+          </div>
+          <button type="button" class="btn" id="convRun">Dönüştür</button>
+          <button type="button" class="btn ghost" id="convClear">Temizle</button>
+        </div>
+      </div>
+      <div class="card">
+        <div id="convOut" class="conv-list"><div class="empty">Dönüşüm sonuçları burada görünür.</div></div>
+      </div>
+    </section>
+
+    <section class="tool-panel" id="qr">
+      <div class="panel-head">
+        <h2>QR &amp; Barkod</h2>
+        <p>Metin veya bağlantıdan QR kod ve barkod üretip PNG olarak indirin.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="label">QR Kod</div>
+          <label class="label" for="qrInput">Metin veya Bağlantı</label>
+          <textarea id="qrInput" class="input" rows="3" placeholder="https://ornek.com">https://ornek.com</textarea>
+          <div class="grid-2" style="margin-top:10px;">
+            <div>
+              <label class="label" for="qrSize">Boyut</label>
+              <select id="qrSize" class="input">
+                <option value="200">200 px</option>
+                <option value="300" selected>300 px</option>
+                <option value="400">400 px</option>
+              </select>
+            </div>
+            <div>
+              <label class="label" for="qrColor">Ön Renk</label>
+              <input type="color" id="qrColor" value="#181917" class="input color-input">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn" id="qrGen">QR Oluştur</button>
+            <button type="button" class="btn ghost" id="qrDownload">PNG İndir</button>
+          </div>
+          <div class="preview" style="margin-top:12px;"><div id="qrBox" class="qr-box"></div></div>
+        </div>
+
+        <div class="card">
+          <div class="label">Barkod</div>
+          <label class="label" for="bcInput">Değer</label>
+          <input id="bcInput" class="input" value="CAKI2026">
+          <label class="label" for="bcFormat" style="margin-top:10px;">Format</label>
+          <select id="bcFormat" class="input">
+            <option value="CODE128" selected>CODE128</option>
+            <option value="CODE39">CODE39</option>
+            <option value="EAN13">EAN13</option>
+            <option value="EAN8">EAN8</option>
+            <option value="UPC">UPC</option>
+            <option value="codabar">Codabar</option>
+          </select>
+          <div class="btn-row">
+            <button type="button" class="btn" id="bcGen">Barkod Oluştur</button>
+            <button type="button" class="btn ghost" id="bcDownload">PNG İndir</button>
+          </div>
+          <div id="bcErr" class="err"></div>
+          <div class="preview" style="margin-top:8px;"><canvas id="bcCanvas"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tool-panel" id="color">
+      <div class="panel-head">
+        <h2>Renk &amp; Kontrast</h2>
+        <p>HEX, RGB ve HSL çevirisi, ton dizisi ve WCAG kontrast oranı kontrolü.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="label">Renk Çevirici &amp; Ton Dizisi</div>
+          <input type="color" id="colPick" value="#e09a38" class="input color-input tall">
+          <label class="label" for="colHex" style="margin-top:10px;">HEX</label>
+          <input id="colHex" class="input mono" value="#E09A38">
+          <label class="label" for="colRgb" style="margin-top:10px;">RGB</label>
+          <input id="colRgb" class="input mono" value="rgb(224, 154, 56)">
+          <label class="label" for="colHsl" style="margin-top:10px;">HSL</label>
+          <input id="colHsl" class="input mono" value="hsl(35, 73%, 55%)">
+          <div id="colSwatch" class="swatch" style="margin-top:12px;"></div>
+          <div class="label" style="margin-top:12px;">Ton Dizisi</div>
+          <div id="colShades" class="shades"></div>
+        </div>
+
+        <div class="card">
+          <div class="label">WCAG Kontrast Kontrolcü</div>
+          <div class="grid-2">
+            <div>
+              <label class="label" for="ctFg">Metin Rengi</label>
+              <input type="color" id="ctFg" value="#f3f2ed" class="input color-input">
+            </div>
+            <div>
+              <label class="label" for="ctBg">Arka Plan</label>
+              <input type="color" id="ctBg" value="#141513" class="input color-input">
+            </div>
+          </div>
+          <div id="ctPreview" class="ct-preview" style="margin-top:12px;">Örnek metin — 0123456789 ABCÇDEFG</div>
+          <div class="result" id="ctRatio">—</div>
+          <div id="ctBadges" class="badges"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tool-panel" id="cipher">
+      <div class="panel-head">
+        <h2>Klasik Şifreler</h2>
+        <p>ROT13, Atbash, Vigenère, Bacon, Rail Fence, Sütunlu, Playfair ve Affine.</p>
+      </div>
+      <div class="card">
+        <div class="grid-2">
+          <div>
+            <label class="label" for="cipherType">Yöntem</label>
+            <select id="cipherType" class="input">
+              <option value="rot13">ROT13</option>
+              <option value="atbash">Atbash</option>
+              <option value="vigenere">Vigenère</option>
+              <option value="bacon">Bacon</option>
+              <option value="railfence">Rail Fence</option>
+              <option value="columnar">Sütunlu Yer Değiştirme</option>
+              <option value="playfair">Playfair</option>
+              <option value="affine">Affine</option>
+            </select>
+            <label class="label" for="cipherKey" style="margin-top:12px;">Anahtar</label>
+            <input id="cipherKey" class="input" placeholder="Anahtar kelime veya sayı">
+            <div id="cipherExtra" class="hint"></div>
+          </div>
+          <div>
+            <label class="label" for="cipherOut">Çıktı</label>
+            <textarea id="cipherOut" class="input" rows="7" readonly></textarea>
+          </div>
+        </div>
+        <label class="label" for="cipherIn" style="margin-top:14px;">Girdi</label>
+        <textarea id="cipherIn" class="input" rows="4" placeholder="Metninizi yazın..."></textarea>
+        <div class="btn-row">
+          <button type="button" class="btn" id="cipherEnc">Şifrele</button>
+          <button type="button" class="btn ghost" id="cipherDec">Çöz</button>
+          <button type="button" class="btn ghost" id="cipherCopy">Kopyala</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="tool-panel" id="metadata">
+  <div class="panel-head">
+    <h2>Yerel Meta Veri Okuyucu</h2>
+    <p>JPEG, PNG, WebP, GIF, BMP, WAV, FLAC, MP3, MP4/MOV, PDF, ZIP ve metin/JSON/XML/SVG dosyalarının etiket ve başlık verilerini yalnızca kendi cihazınızda inceleyin.</p>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+      <span class="label" style="margin:0;">Dosyalar</span>
+      <div class="btn-row" style="margin:0;">
+        <button type="button" class="btn" id="mdPickBtn">Dosya Seç</button>
+        <button type="button" class="btn ghost" id="mdClearBtn">Listeyi Temizle</button>
+      </div>
+      <input type="file" id="mdFileInput" class="hidden" multiple aria-label="Meta verisi okunacak dosyaları seçin">
+    </div>
+
+    <div class="dropzone" id="mdDropzone" tabindex="0" role="button" aria-label="Dosyaları buraya sürükleyip bırakın veya seçmek için basın">
+      <div style="font-weight:700;">Dosyaları buraya bırakın</div>
+      <div class="hint" style="margin-top:4px;">Görseller (EXIF, PNG/WebP/GIF/BMP blokları), ses/video (ID3, WAV, FLAC, MP4/MOV), PDF, ZIP ve metin/kod dosyaları.</div>
+    </div>
+    <div id="mdStatus" class="status" role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card" aria-label="Yüklenen dosyalar">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span class="label" style="margin:0;">Dosyalar</span>
+        <span class="mono" id="mdFileCount" style="font-size:12px;color:var(--muted);">0 dosya</span>
+      </div>
+      <div id="mdFileList" class="file-list" role="listbox" aria-label="İncelenecek dosyalar">
+        <div class="empty" id="mdEmptyList">İncelemek için yukarıdan bir veya birden fazla dosya seçin.</div>
+      </div>
+    </div>
+
+    <div class="card" aria-label="Seçili dosya meta verileri">
+      <div id="mdEmptyDetail" class="empty">Bir dosya seçildiğinde temel özellikler, biçim imzası ve çıkarılan meta veri alanları burada görünür.</div>
+      <div id="mdInspector" class="hidden">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+          <div style="min-width:0;">
+            <div style="font-weight:700;font-size:17px;word-break:break-word;" id="mdDetailFilename">-</div>
+            <div class="hint" style="margin:2px 0 0;" id="mdDetailSummary">-</div>
+          </div>
+          <div class="btn-row" style="margin:0;">
+            <button type="button" class="btn ghost" id="mdCopyJsonBtn" style="padding:6px 12px;font-size:12px;">JSON Kopyala</button>
+          </div>
+        </div>
+
+        <div id="mdPreviewBox" class="hidden" style="margin-bottom:12px;padding:12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);"></div>
+
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <input type="search" id="mdFilterInput" class="input" placeholder="Alan veya değer ara..." aria-label="Meta veri alanlarında filtrele" style="flex:1 1 200px;max-width:320px;">
+          <span class="mono" id="mdFieldCount" style="font-size:12px;color:var(--muted);">0 alan</span>
+        </div>
+
+        <div style="overflow-x:auto;border:1px solid var(--border);border-radius:10px;">
+          <table style="width:100%;border-collapse:collapse;font-size:13px;">
+            <thead>
+              <tr>
+                <th scope="col" style="text-align:left;font-weight:600;font-size:12px;color:var(--muted);background:var(--surface-2);padding:8px 10px;border-bottom:1px solid var(--border);">Alan</th>
+                <th scope="col" style="text-align:left;font-weight:600;font-size:12px;color:var(--muted);background:var(--surface-2);padding:8px 10px;border-bottom:1px solid var(--border);">Değer</th>
+              </tr>
+            </thead>
+            <tbody id="mdTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+  </main>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._t);
+    t._t = setTimeout(() => t.classList.remove('show'), 1600);
+  }
+
+  function copy(text) {
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => toast('Kopyalandı')).catch(fallback);
+    } else fallback();
+    function fallback() {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); toast('Kopyalandı'); } catch (e) { toast('Kopyalanamadı'); }
+      ta.remove();
+    }
+  }
+
+  function debounce(fn, ms) {
+    let t;
+    return function (...a) { clearTimeout(t); t = setTimeout(() => fn.apply(this, a), ms); };
+  }
+
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+  const strToBytes = s => enc.encode(s);
+  const bytesToStr = b => dec.decode(new Uint8Array(b));
+
+  const panels = $$('.tool-panel');
+  const navLinks = $$('.nav-link');
+  const sidebar = $('#sidebar');
+  const overlay = $('#overlay');
+
+  function openSidebar() { sidebar.classList.add('open'); overlay.classList.add('show'); }
+  function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('show'); }
+
+  $('#menuBtn').addEventListener('click', () => {
+    sidebar.classList.contains('open') ? closeSidebar() : openSidebar();
+  });
+  overlay.addEventListener('click', closeSidebar);
+
+  let lastPanel = null;
+
+  function route() {
+    let id = location.hash.replace('#', '') || 'imgconv';
+    if (!document.getElementById(id) || !document.getElementById(id).classList.contains('tool-panel')) {
+      id = 'imgconv';
+    }
+    panels.forEach(p => p.classList.toggle('active', p.id === id));
+    navLinks.forEach(l => l.classList.toggle('active', l.dataset.tool === id));
+    closeSidebar();
+    window.scrollTo(0, 0);
+    if (lastPanel !== id) {
+      lastPanel = id;
+      onPanelEnter(id);
+    }
+  }
+
+  function onPanelEnter(id) {
+    if (id === 'qr' && !$('#qrBox').dataset.done) { makeQR(); makeBarcode(); }
+    if (id === 'color' && !$('#colSwatch').dataset.done) { setFromHex($('#colHex').value); updateContrast(); }
+    if (id === 'timestamp') tickNow();
+    if (id === 'texttools') updateTextCounts();
+  }
+
+  navLinks.forEach(l => {
+    l.addEventListener('click', e => {
+      e.preventDefault();
+      const target = '#' + l.dataset.tool;
+      if (location.hash === target) route();
+      else location.hash = target;
+    });
+  });
+  window.addEventListener('hashchange', route);
+
+  const STD_SIZES = [16, 32, 48, 64, 128, 256];
+  const icState = {
+    baseName: 'gorsel',
+    ext: '',
+    w: 0,
+    h: 0,
+    url: '',
+    imgEl: null,
+    icoFrames: [],
+    sizes: new Set([32, 64, 128]),
+    outputs: []
+  };
+
+  function setStatus(el, msg, type) {
+    el.textContent = msg || '';
+    el.className = 'status ' + (type || '');
+  }
+
+  function fmtBytes(b) {
+    if (!b && b !== 0) return '-';
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+    return (b / 1048576).toFixed(2) + ' MB';
+  }
+
+  function extOf(name) {
+    const i = name.lastIndexOf('.');
+    return i > -1 ? name.slice(i + 1).toLowerCase() : '';
+  }
+
+  function baseOf(name) {
+    const i = name.lastIndexOf('.');
+    return i > -1 ? name.slice(0, i) : (name || 'gorsel');
+  }
+
+    const mdState = {
+    items: [],
+    selectedId: null,
+    filterText: "",
+    activeObjectUrl: null
+  };
+
+  const MD_EL = {
+    fileInput: $('#mdFileInput'),
+    pickBtn: $('#mdPickBtn'),
+    clearBtn: $('#mdClearBtn'),
+    dropzone: $('#mdDropzone'),
+    status: $('#mdStatus'),
+    fileCount: $('#mdFileCount'),
+    fileList: $('#mdFileList'),
+    emptyList: $('#mdEmptyList'),
+    emptyDetail: $('#mdEmptyDetail'),
+    inspector: $('#mdInspector'),
+    detailFilename: $('#mdDetailFilename'),
+    detailSummary: $('#mdDetailSummary'),
+    previewBox: $('#mdPreviewBox'),
+    filterInput: $('#mdFilterInput'),
+    fieldCount: $('#mdFieldCount'),
+    tableBody: $('#mdTableBody'),
+    copyJsonBtn: $('#mdCopyJsonBtn')
+  };
+
+  function mdFormatDate(ms) {
+    if (!ms) return '-';
+    try { return new Date(ms).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'medium' }); }
+    catch (_) { return new Date(ms).toISOString(); }
+  }
+
+  function mdBytesToHex(uint8, limit) {
+    limit = limit || 32;
+    const slice = uint8.subarray(0, Math.min(uint8.length, limit));
+    const parts = [];
+    for (let i = 0; i < slice.length; i++) parts.push(slice[i].toString(16).padStart(2, '0').toUpperCase());
+    return parts.join(' ') + (uint8.length > limit ? ' ...' : '');
+  }
+
+  function mdAscii(uint8, start, len) {
+    let s = '';
+    for (let i = start; i < start + len && i < uint8.length; i++) {
+      const c = uint8[i];
+      s += (c >= 32 && c < 127) ? String.fromCharCode(c) : '.';
+    }
+    return s;
+  }
+
+  function mdU16(u, o, le) { return le ? u[o] | (u[o + 1] << 8) : (u[o] << 8) | u[o + 1]; }
+  function mdU32(u, o, le) {
+    if (le) return (u[o] | (u[o + 1] << 8) | (u[o + 2] << 16) | (u[o + 3] << 24)) >>> 0;
+    return ((u[o] << 24) | (u[o + 1] << 16) | (u[o + 2] << 8) | u[o + 3]) >>> 0;
+  }
+
+  function mdFindBytes(hay, needle, from) {
+    const n = needle.length;
+    const end = hay.length - n;
+    for (let i = from || 0; i <= end; i++) {
+      let ok = true;
+      for (let j = 0; j < n; j++) { if (hay[i + j] !== needle[j]) { ok = false; break; } }
+      if (ok) return i;
+    }
+    return -1;
+  }
+
+  function mdExtractExifApp1(bytes) {
+    const out = {};
+    if (bytes.length < 16) return out;
+    if (mdAscii(bytes, 0, 6) !== 'Exif\u0000\u0000') return out;
+    const tiff = 6;
+    const le = bytes[tiff] === 0x49;
+    const magic = mdU16(bytes, tiff + 2, le);
+    if (magic !== 42) return out;
+    const ifd0 = mdU32(bytes, tiff + 4, le);
+    const tags = { 0x010e: 'ImageDescription', 0x010f: 'Make', 0x0110: 'Model', 0x0112: 'Orientation', 0x011a: 'XResolution', 0x011b: 'YResolution', 0x0131: 'Software', 0x0132: 'DateTime', 0x013b: 'Artist', 0x8298: 'Copyright', 0x8769: 'ExifIFDPointer', 0x8825: 'GPSInfoIFDPointer' };
+    function readIfd(offset) {
+      if (offset + 2 > bytes.length) return;
+      const count = mdU16(bytes, offset, le);
+      for (let i = 0; i < count; i++) {
+        const p = offset + 2 + i * 12;
+        if (p + 12 > bytes.length) break;
+        const tag = mdU16(bytes, p, le);
+        const type = mdU16(bytes, p + 2, le);
+        const cnt = mdU32(bytes, p + 4, le);
+        const valOff = p + 8;
+        const name = tags[tag] || ('0x' + tag.toString(16).padStart(4, '0'));
+        const typeSize = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 }[type] || 1;
+        const total = cnt * typeSize;
+        let vpos = valOff;
+        if (total > 4) { vpos = mdU32(bytes, valOff, le); }
+        if (vpos + total > bytes.length) continue;
+        if (type === 2) {
+          let s = '';
+          for (let k = 0; k < cnt; k++) { const c = bytes[vpos + k]; if (c === 0) break; s += String.fromCharCode(c); }
+          out['EXIF.' + name] = s;
+        } else if (type === 3) {
+          out['EXIF.' + name] = mdU16(bytes, vpos, le);
+        } else if (type === 4) {
+          out['EXIF.' + name] = mdU32(bytes, vpos, le);
+        } else if (tag === 0x8769 || tag === 0x8825) {
+          readIfd(mdU32(bytes, valOff, le));
+        }
+      }
+    }
+    readIfd(tiff + ifd0);
+    return out;
+  }
+
+  function mdParseImage(bytes) {
+    const fields = {};
+    if (bytes.length > 4 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+      fields['Biçim'] = 'PNG';
+      let o = 8;
+      while (o + 8 <= bytes.length) {
+        const len = mdU32(bytes, o, false);
+        const type = mdAscii(bytes, o + 4, 4);
+        const dataStart = o + 8;
+        if (type === 'IHDR' && dataStart + 13 <= bytes.length) {
+          fields['Genişlik'] = mdU32(bytes, dataStart, false);
+          fields['Yükseklik'] = mdU32(bytes, dataStart + 4, false);
+          fields['Bit Derinliği'] = bytes[dataStart + 8];
+          fields['Renk Tipi'] = bytes[dataStart + 9];
+        } else if (type === 'tEXt' || type === 'iTXt' || type === 'zTXt') {
+          let p = dataStart, key = '';
+          while (p < dataStart + len && bytes[p] !== 0) { key += String.fromCharCode(bytes[p]); p++; }
+          p++;
+          let val = '';
+          if (type === 'tEXt') { for (; p < dataStart + len; p++) val += String.fromCharCode(bytes[p]); }
+          fields['PNG.' + (key || type)] = val || '(sıkıştırılmış/ikili)';
+        } else if (type === 'pHYs' && dataStart + 9 <= bytes.length) {
+          fields['PNG.pHYs'] = mdU32(bytes, dataStart, false) + ' x ' + mdU32(bytes, dataStart + 4, false) + ' ppm';
+        }
+        if (type === 'IEND') break;
+        o = dataStart + len + 4;
+        if (len > bytes.length) break;
+      }
+      return fields;
+    }
+    if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8) {
+      fields['Biçim'] = 'JPEG';
+      let o = 2;
+      while (o + 4 <= bytes.length) {
+        if (bytes[o] !== 0xff) { o++; continue; }
+        const marker = bytes[o + 1];
+        if (marker === 0xd8 || marker === 0xd9) { o += 2; continue; }
+        if (o + 4 > bytes.length) break;
+        const len = mdU16(bytes, o + 2, false);
+        if (marker === 0xe1) {
+          const app1 = bytes.subarray(o + 4, o + 2 + len);
+          Object.assign(fields, mdExtractExifApp1(app1));
+        } else if (marker === 0xe0) {
+          const app0 = bytes.subarray(o + 4, o + 2 + len);
+          if (mdAscii(app0, 0, 5) === 'JFIF\u0000') {
+            fields['JFIF.Sürüm'] = app0[5] + '.' + app0[6];
+            fields['JFIF.Yoğunluk Birimi'] = app0[7];
+            fields['JFIF.XYoğunluk'] = mdU16(app0, 8, false);
+            fields['JFIF.YYoğunluk'] = mdU16(app0, 10, false);
+          }
+        } else if (marker === 0xfe) {
+          const com = bytes.subarray(o + 4, o + 2 + len);
+          fields['Yorum'] = mdAscii(com, 0, com.length);
+        } else if (marker >= 0xc0 && marker <= 0xc3) {
+          const sof = bytes.subarray(o + 4, o + 2 + len);
+          if (sof.length >= 6) {
+            fields['Yükseklik'] = mdU16(sof, 1, false);
+            fields['Genişlik'] = mdU16(sof, 3, false);
+            fields['Bileşen'] = sof[5];
+          }
+        }
+        o += 2 + len;
+        if (marker === 0xda) break;
+      }
+      return fields;
+    }
+    if (bytes.length > 12 && mdAscii(bytes, 0, 4) === 'RIFF') {
+      const form = mdAscii(bytes, 8, 4);
+      fields['Biçim'] = 'RIFF/' + form;
+      let o = 12;
+      while (o + 8 <= bytes.length) {
+        const id = mdAscii(bytes, o, 4);
+        const len = mdU32(bytes, o + 4, true);
+        if (id === 'WEBP' || id === 'VP8 ' || id === 'VP8L' || id === 'VP8X') fields['WebP Bloğu'] = id;
+        if (id === 'LIST') { fields['RIFF LIST'] = mdAscii(bytes, o + 8, Math.min(len, 4)); }
+        o += 8 + len + (len % 2);
+        if (len > bytes.length) break;
+      }
+      return fields;
+    }
+    if (bytes.length > 10 && (mdAscii(bytes, 0, 6) === 'GIF87a' || mdAscii(bytes, 0, 6) === 'GIF89a')) {
+      fields['Biçim'] = mdAscii(bytes, 0, 6);
+      fields['Genişlik'] = mdU16(bytes, 6, true);
+      fields['Yükseklik'] = mdU16(bytes, 8, true);
+      let p = 13;
+      while (p + 3 < bytes.length) {
+        if (bytes[p] === 0x21 && bytes[p + 1] === 0xfe) {
+          const len = bytes[p + 2];
+          let s = '';
+          for (let k = 0; k < len && p + 3 + k < bytes.length; k++) s += String.fromCharCode(bytes[p + 3 + k]);
+          fields['GIF Yorum'] = s;
+          break;
+        }
+        p++;
+      }
+      return fields;
+    }
+    if (bytes.length > 26 && bytes[0] === 0x42 && bytes[1] === 0x4d) {
+      fields['Biçim'] = 'BMP';
+      fields['Genişlik'] = mdU32(bytes, 18, true);
+      fields['Yükseklik'] = Math.abs(mdU32(bytes, 22, true) | 0);
+      fields['Bit Derinliği'] = mdU16(bytes, 28, true);
+      return fields;
+    }
+    return fields;
+  }
+
+  function mdParseAudioVideo(bytes) {
+    const fields = {};
+    if (bytes.length > 12 && mdAscii(bytes, 0, 4) === 'RIFF' && mdAscii(bytes, 8, 4) === 'WAVE') {
+      fields['Biçim'] = 'WAV';
+      let o = 12;
+      while (o + 8 <= bytes.length) {
+        const id = mdAscii(bytes, o, 4);
+        const len = mdU32(bytes, o + 4, true);
+        if (id === 'fmt ' && o + 8 + 16 <= bytes.length) {
+          fields['Ses Formatı'] = mdU16(bytes, o + 8, true);
+          fields['Kanallar'] = mdU16(bytes, o + 10, true);
+          fields['Örnekleme'] = mdU32(bytes, o + 12, true);
+          fields['Bit Hızı'] = mdU32(bytes, o + 16, true);
+          fields['Bit Derinliği'] = mdU16(bytes, o + 22, true);
+        } else if (id === 'LIST') {
+          fields['LIST'] = mdAscii(bytes, o + 8, Math.min(len, 4));
+        }
+        o += 8 + len + (len % 2);
+        if (len > bytes.length) break;
+      }
+      return fields;
+    }
+    if (bytes.length > 4 && mdAscii(bytes, 0, 4) === 'fLaC') {
+      fields['Biçim'] = 'FLAC';
+      let o = 4;
+      while (o + 4 <= bytes.length) {
+        const hdr = bytes[o];
+        const last = (hdr & 0x80) !== 0;
+        const type = hdr & 0x7f;
+        const len = (bytes[o + 1] << 16) | (bytes[o + 2] << 8) | bytes[o + 3];
+        const d = o + 4;
+        if (type === 0 && d + 34 <= bytes.length) {
+          fields['Örnekleme'] = mdU32(bytes, d + 10, false) >>> 0;
+          fields['Kanallar'] = ((bytes[d + 12] & 0x0e) >> 1) + 1;
+          fields['Bit Derinliği'] = ((bytes[d + 12] & 0x01) << 4) + ((bytes[d + 13] & 0xf0) >> 4) + 1;
+        } else if (type === 4 && d + 4 <= bytes.length) {
+          const vl = mdU32(bytes, d, false);
+          let s = '';
+          for (let k = 0; k < vl && d + 4 + k < bytes.length; k++) s += String.fromCharCode(bytes[d + 4 + k]);
+          fields['FLAC Yorum'] = s;
+        }
+        o = d + len;
+        if (last) break;
+      }
+      return fields;
+    }
+    if (bytes.length > 10 && mdAscii(bytes, 0, 3) === 'ID3') {
+      fields['Biçim'] = 'MP3/ID3';
+      const ver = bytes[3] + '.' + bytes[4];
+      fields['ID3 Sürüm'] = ver;
+      const flags = bytes[5];
+      const size = ((bytes[6] & 0x7f) << 21) | ((bytes[7] & 0x7f) << 14) | ((bytes[8] & 0x7f) << 7) | (bytes[9] & 0x7f);
+      fields['ID3 Boyut'] = size;
+      let p = 10;
+      const end = Math.min(bytes.length, p + size);
+      while (p + 10 <= end) {
+        const id = mdAscii(bytes, p, 4);
+        if (id === '\u0000\u0000\u0000\u0000') break;
+        const fsize = mdU32(bytes, p + 4, false);
+        const d = p + 10;
+        if (d + fsize > end) break;
+        let text = '';
+        for (let k = 0; k < fsize; k++) {
+          const c = bytes[d + k];
+          if (c >= 32 && c < 127) text += String.fromCharCode(c);
+        }
+        fields['ID3.' + id] = text.trim() || '(ikili)';
+        p = d + fsize;
+      }
+      return fields;
+    }
+    if (bytes.length > 12 && mdAscii(bytes, 4, 4) === 'ftyp') {
+      fields['Biçim'] = 'ISO BMFF';
+      fields['Marka'] = mdAscii(bytes, 8, 4);
+      const brand = mdAscii(bytes, 8, 4);
+      fields['Kapsayıcı'] = brand;
+      let o = 0;
+      while (o + 8 <= bytes.length) {
+        let size = mdU32(bytes, o, false);
+        const typ = mdAscii(bytes, o + 4, 4);
+        if (size === 0) size = bytes.length - o;
+        if (size < 8) break;
+        if (typ === 'moov' || typ === 'trak' || typ === 'mdia' || typ === 'mvhd' || typ === 'tkhd') fields['MP4 Kutu'] = (fields['MP4 Kutu'] ? fields['MP4 Kutu'] + ',' : '') + typ;
+        if (typ === 'mvhd' && o + 8 + 20 <= bytes.length) {
+          const ver = bytes[o + 8];
+          if (ver === 0) {
+            fields['Oluşturma Tarihi'] = mdFormatDate(mdU32(bytes, o + 12, false) * 1000);
+            fields['Değiştirme Tarihi'] = mdFormatDate(mdU32(bytes, o + 16, false) * 1000);
+            fields['Zaman Ölçeği'] = mdU32(bytes, o + 20, false);
+            fields['Süre'] = mdU32(bytes, o + 24, false);
+          }
+        }
+        o += size;
+        if (size === 0) break;
+      }
+      return fields;
+    }
+    return fields;
+  }
+
+  function mdParseDocArchive(bytes) {
+    const fields = {};
+    if (bytes.length > 8 && mdAscii(bytes, 0, 5) === '%PDF-') {
+      fields['Biçim'] = 'PDF';
+      fields['PDF Sürüm'] = mdAscii(bytes, 5, 3);
+      const head = mdAscii(bytes, 0, Math.min(bytes.length, 4096));
+      const infoIdx = head.indexOf('/Producer');
+      if (infoIdx > -1) {
+        const sub = head.slice(infoIdx, infoIdx + 120);
+        fields['Producer'] = sub.replace(/\s+/g, ' ').trim();
+      }
+      const titleIdx = head.indexOf('/Title');
+      if (titleIdx > -1) {
+        const sub = head.slice(titleIdx, titleIdx + 120);
+        fields['Title'] = sub.replace(/\s+/g, ' ').trim();
+      }
+      return fields;
+    }
+    if (bytes.length > 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04) {
+      fields['Biçim'] = 'ZIP';
+      let p = 0;
+      let count = 0;
+      while (p + 30 <= bytes.length && count < 40) {
+        if (bytes[p] === 0x50 && bytes[p + 1] === 0x4b && bytes[p + 2] === 0x01 && bytes[p + 3] === 0x02) {
+          const nameLen = mdU16(bytes, p + 28, true);
+          const name = mdAscii(bytes, p + 46, nameLen);
+          fields['ZIP Girdi ' + (count + 1)] = name;
+          const method = mdU16(bytes, p + 10, true);
+          fields['ZIP Yöntem'] = method === 0 ? 'Depolama' : method === 8 ? 'Deflate' : String(method);
+          const time = mdU16(bytes, p + 12, true), date = mdU16(bytes, p + 14, true);
+          const y = ((date >> 9) & 0x7f) + 1980, m = (date >> 5) & 0x0f, d = date & 0x1f;
+          const hh = (time >> 11) & 0x1f, mm = (time >> 5) & 0x3f, ss = (time & 0x1f) * 2;
+          fields['ZIP Tarih'] = y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0') + ' ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
+          count++;
+          const extraLen = mdU16(bytes, p + 30, true);
+          const commentLen = mdU16(bytes, p + 32, true);
+          const next = p + 46 + nameLen + extraLen + commentLen;
+          if (next <= p) break;
+          p = next;
+          continue;
+        }
+        p++;
+      }
+      return fields;
+    }
+    return fields;
+  }
+
+  function mdParseText(bytes) {
+    const fields = {};
+    const head = bytesToStr(bytes.subarray(0, Math.min(bytes.length, 4096)));
+    const trimmed = head.trim();
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      try {
+        const obj = JSON.parse(bytesToStr(bytes));
+        fields['Biçim'] = 'JSON';
+        fields['Kök Tipi'] = Array.isArray(obj) ? 'Dizi' : 'Nesne';
+        if (Array.isArray(obj)) fields['Eleman Sayısı'] = obj.length;
+        else fields['Anahtar Sayısı'] = Object.keys(obj).length;
+        return fields;
+      } catch (_) {}
+    }
+    if (trimmed.startsWith('<')) {
+      fields['Biçim'] = trimmed.startsWith('<?xml') ? 'XML' : 'HTML/SVG';
+      const firstTag = trimmed.match(/<([A-Za-z][A-Za-z0-9:-]*)/);
+      if (firstTag) fields['İlk Etiket'] = '<' + firstTag[1] + '>';
+      const titleMatch = trimmed.match(/<title>([\s\S]*?)<\/title>/i);
+      if (titleMatch) fields['Title'] = titleMatch[1].replace(/\s+/g, ' ').trim().slice(0, 120);
+      return fields;
+    }
+    fields['Biçim'] = 'Metin';
+    fields['Karakter'] = bytes.length;
+    fields['Satır'] = trimmed.split(/\r?\n/).length;
+    return fields;
+  }
+
+  function mdDetectSignature(bytes) {
+    const sigs = [
+      [0x89, 0x50, 0x4e, 0x47], 'PNG',
+      [0xff, 0xd8, 0xff], 'JPEG',
+      [0x47, 0x49, 0x46, 0x38], 'GIF',
+      [0x42, 0x4d], 'BMP',
+      [0x52, 0x49, 0x46, 0x46], 'RIFF',
+      [0x25, 0x50, 0x44, 0x46], 'PDF',
+      [0x50, 0x4b, 0x03, 0x04], 'ZIP',
+      [0x66, 0x4c, 0x61, 0x43], 'FLAC',
+      [0x49, 0x44, 0x33], 'ID3'
+    ];
+    for (const s of sigs) {
+      const arr = s[0], name = s[1];
+      if (bytes.length >= arr.length) {
+        let ok = true;
+        for (let i = 0; i < arr.length; i++) if (bytes[i] !== arr[i]) { ok = false; break; }
+        if (ok) return name;
+      }
+    }
+    if (bytes.length > 12 && mdAscii(bytes, 4, 4) === 'ftyp') return 'ISO BMFF (MP4/MOV)';
+    if (bytes.length > 12 && mdAscii(bytes, 0, 4) === 'RIFF' && mdAscii(bytes, 8, 4) === 'WAVE') return 'WAV';
+    return 'Bilinmiyor';
+  }
+
+  async function mdAnalyzeFile(file) {
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    const fields = {};
+    fields['Dosya Adı'] = file.name;
+    fields['Uzantı'] = extOf(file.name) || '(yok)';
+    fields['MIME'] = file.type || '(bilinmiyor)';
+    fields['Boyut'] = fmtBytes(file.size) + ' (' + file.size + ' bayt)';
+    fields['Son Değiştirme'] = mdFormatDate(file.lastModified);
+    fields['İmza'] = mdDetectSignature(bytes);
+    fields['İlk 32 Bayt'] = mdBytesToHex(bytes, 32);
+
+    const ext = extOf(file.name);
+    const isImg = /^(png|jpg|jpeg|webp|gif|bmp|avif)$/.test(ext) || file.type.startsWith('image/');
+    const isAv = /^(wav|flac|mp3|mp4|mov|m4a|ogg|webm|mkv)$/.test(ext) || file.type.startsWith('audio/') || file.type.startsWith('video/');
+    const isDoc = /^(pdf|zip)$/.test(ext) || file.type === 'application/pdf' || file.type === 'application/zip';
+
+    if (isImg) Object.assign(fields, mdParseImage(bytes));
+    else if (isAv) Object.assign(fields, mdParseAudioVideo(bytes));
+    else if (isDoc) Object.assign(fields, mdParseDocArchive(bytes));
+    else Object.assign(fields, mdParseText(bytes));
+
+    let preview = null;
+    if (isImg) preview = { type: 'image', mime: file.type || 'image/' + ext };
+    else if (isAv && file.type.startsWith('audio/')) preview = { type: 'audio', mime: file.type };
+    else if (isAv && file.type.startsWith('video/')) preview = { type: 'video', mime: file.type };
+    else if (isDoc || /^(txt|md|json|xml|html|css|js|csv|svg)$/.test(ext)) preview = { type: 'text' };
+
+    return { fields, bytes, preview, rawBytes: bytes };
+  }
+
+  function mdRenderFileList() {
+    const list = MD_EL.fileList;
+    list.innerHTML = '';
+    if (mdState.items.length === 0) {
+      list.appendChild(MD_EL.emptyList);
+      MD_EL.emptyList.hidden = false;
+    } else {
+      MD_EL.emptyList.hidden = true;
+    }
+    mdState.items.forEach(item => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'file-item-btn';
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', item.id === mdState.selectedId ? 'true' : 'false');
+      const nameRow = document.createElement('div');
+      nameRow.className = 'file-name-row';
+      nameRow.textContent = item.file.name;
+      const subRow = document.createElement('div');
+      subRow.className = 'file-sub-row';
+      subRow.textContent = fmtBytes(item.file.size) + ' · ' + (item.fields['İmza'] || 'Bilinmiyor');
+      btn.appendChild(nameRow);
+      btn.appendChild(subRow);
+      btn.addEventListener('click', () => {
+        mdState.selectedId = item.id;
+        mdRenderFileList();
+        mdRenderDetail();
+      });
+      list.appendChild(btn);
+    });
+    MD_EL.fileCount.textContent = mdState.items.length + ' dosya';
+  }
+
+  function mdRenderDetail() {
+    const item = mdState.items.find(x => x.id === mdState.selectedId);
+    if (!item) {
+      MD_EL.emptyDetail.hidden = false;
+      MD_EL.inspector.classList.add('hidden');
+      return;
+    }
+    MD_EL.emptyDetail.hidden = true;
+    MD_EL.inspector.classList.remove('hidden');
+    MD_EL.detailFilename.textContent = item.file.name;
+    MD_EL.detailSummary.textContent = fmtBytes(item.file.size) + ' · ' + (item.file.type || 'MIME yok') + ' · ' + (item.fields['İmza'] || '');
+    MD_EL.previewBox.innerHTML = '';
+    MD_EL.previewBox.classList.add('hidden');
+    if (mdState.activeObjectUrl) { URL.revokeObjectURL(mdState.activeObjectUrl); mdState.activeObjectUrl = null; }
+
+    if (item.preview) {
+      if (item.preview.type === 'image' || item.preview.type === 'video' || item.preview.type === 'audio') {
+        const url = URL.createObjectURL(item.file);
+        mdState.activeObjectUrl = url;
+        MD_EL.previewBox.classList.remove('hidden');
+        if (item.preview.type === 'image') {
+          const img = document.createElement('img');
+          img.className = 'md-preview-img';
+          img.src = url;
+          img.alt = item.file.name;
+          MD_EL.previewBox.appendChild(img);
+        } else if (item.preview.type === 'audio') {
+          const au = document.createElement('audio');
+          au.className = 'md-preview-av';
+          au.controls = true;
+          au.src = url;
+          MD_EL.previewBox.appendChild(au);
+        } else {
+          const vd = document.createElement('video');
+          vd.className = 'md-preview-av';
+          vd.controls = true;
+          vd.src = url;
+          MD_EL.previewBox.appendChild(vd);
+        }
+      } else if (item.preview.type === 'text') {
+        const pre = document.createElement('pre');
+        pre.className = 'md-preview-text';
+        pre.textContent = bytesToStr(item.bytes.subarray(0, 4096));
+        MD_EL.previewBox.classList.remove('hidden');
+        MD_EL.previewBox.appendChild(pre);
+      }
+    }
+
+    mdRenderTable();
+  }
+
+  function mdRenderTable() {
+    const item = mdState.items.find(x => x.id === mdState.selectedId);
+    const tbody = MD_EL.tableBody;
+    tbody.innerHTML = '';
+    if (!item) { MD_EL.fieldCount.textContent = '0 alan'; return; }
+    const entries = Object.entries(item.fields).filter(([k, v]) => {
+      if (!mdState.filterText) return true;
+      const q = mdState.filterText.toLowerCase();
+      return k.toLowerCase().includes(q) || String(v).toLowerCase().includes(q);
+    });
+    MD_EL.fieldCount.textContent = entries.length + ' alan';
+    entries.forEach(([k, v]) => {
+      const tr = document.createElement('tr');
+      const tdK = document.createElement('td');
+      tdK.className = 'meta-key';
+      tdK.textContent = k;
+      const tdV = document.createElement('td');
+      tdV.className = 'meta-val';
+      tdV.textContent = String(v);
+      tr.appendChild(tdK);
+      tr.appendChild(tdV);
+      tbody.appendChild(tr);
+    });
+  }
+
+  let mdIdCounter = 0;
+  async function mdHandleFiles(fileList) {
+    if (!fileList || fileList.length === 0) return;
+    setStatus(MD_EL.status, 'Dosyalar işleniyor...', '');
+    for (const file of Array.from(fileList)) {
+      try {
+        const res = await mdAnalyzeFile(file);
+        const item = { id: 'md-' + (++mdIdCounter), file, fields: res.fields, bytes: res.bytes, preview: res.preview, rawBytes: res.rawBytes };
+        mdState.items.push(item);
+        if (!mdState.selectedId) mdState.selectedId = item.id;
+      } catch (e) {
+        const item = { id: 'md-' + (++mdIdCounter), file, fields: { 'Hata': e.message || 'Dosya okunamadı' }, bytes: new Uint8Array(0), preview: null, rawBytes: new Uint8Array(0) };
+        mdState.items.push(item);
+        if (!mdState.selectedId) mdState.selectedId = item.id;
+      }
+    }
+    mdRenderFileList();
+    mdRenderDetail();
+    setStatus(MD_EL.status, mdState.items.length + ' dosya yüklendi.', 'ok');
+  }
+
+  MD_EL.pickBtn.addEventListener('click', () => MD_EL.fileInput.click());
+  MD_EL.dropzone.addEventListener('click', () => MD_EL.fileInput.click());
+  MD_EL.dropzone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); MD_EL.fileInput.click(); } });
+  MD_EL.dropzone.addEventListener('dragover', e => { e.preventDefault(); MD_EL.dropzone.classList.add('drag'); });
+  MD_EL.dropzone.addEventListener('dragleave', () => MD_EL.dropzone.classList.remove('drag'));
+  MD_EL.dropzone.addEventListener('drop', e => {
+    e.preventDefault();
+    MD_EL.dropzone.classList.remove('drag');
+    if (e.dataTransfer && e.dataTransfer.files) mdHandleFiles(e.dataTransfer.files);
+  });
+  MD_EL.fileInput.addEventListener('change', e => { if (e.target.files) mdHandleFiles(e.target.files); MD_EL.fileInput.value = ''; });
+  MD_EL.clearBtn.addEventListener('click', () => {
+    mdState.items = [];
+    mdState.selectedId = null;
+    mdState.filterText = '';
+    MD_EL.filterInput.value = '';
+    if (mdState.activeObjectUrl) { URL.revokeObjectURL(mdState.activeObjectUrl); mdState.activeObjectUrl = null; }
+    mdRenderFileList();
+    mdRenderDetail();
+    setStatus(MD_EL.status, 'Liste temizlendi.', '');
+  });
+  MD_EL.filterInput.addEventListener('input', e => { mdState.filterText = e.target.value.trim(); mdRenderTable(); });
+  MD_EL.copyJsonBtn.addEventListener('click', () => {
+    const item = mdState.items.find(x => x.id === mdState.selectedId);
+    if (!item) return toast('Önce bir dosya seçin');
+    const out = { dosya: item.file.name, alanlar: item.fields, ilk32bayt: item.fields['İlk 32 Bayt'] || '' };
+    copy(JSON.stringify(out, null, 2));
+  });
+
+  function mdInit() {
+    mdRenderFileList();
+    mdRenderDetail();
+  }
+  mdInit();
+
+  function renderIcSizes() {
+    const box = $('#icSizeChips');
+    box.innerHTML = '';
+    const pool = Array.from(new Set([...STD_SIZES, ...icState.sizes])).sort((a, b) => a - b);
+    pool.forEach(sz => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = `${sz}×${sz}`;
+      btn.className = 'chip' + (icState.sizes.has(sz) ? ' active' : '');
+      btn.addEventListener('click', () => {
+        if (icState.sizes.has(sz)) icState.sizes.delete(sz);
+        else icState.sizes.add(sz);
+        renderIcSizes();
+        updateIcUi();
+      });
+      box.appendChild(btn);
+    });
+    $('#icSizeCount').textContent = `${icState.sizes.size} boyut seçili`;
+  }
+
+  function updateIcUi() {
+    const fmt = $('#icTargetFormat').value;
+    $('#icQualityBox').classList.toggle('hidden', !(fmt === 'jpg' || fmt === 'webp'));
+    const hasIco = icState.ext === 'ico' || icState.icoFrames.length > 0;
+    $('#icExtractAllRow').classList.toggle('hidden', !hasIco);
+    const multi = $('#icMultiToggle').checked;
+    $('#icSizeBox').classList.toggle('hidden', !multi);
+    $('#icMultiHint').textContent = multi
+      ? 'Seçili boyutlarda ayrı çıktı veya çoklu ICO üretir.'
+      : 'Orijinal boyutta tek dosya üretir.';
+  }
+
+  function dibToBmp(dib) {
+    if (dib.length < 40) return null;
+    const dv = new DataView(dib.buffer, dib.byteOffset, dib.byteLength);
+    const hdr = dv.getUint32(0, true);
+    if (hdr < 40) return null;
+    const w = dv.getInt32(4, true);
+    const rawH = dv.getInt32(8, true);
+    const h = Math.abs(rawH) / 2 || Math.abs(rawH);
+    const planes = dv.getUint16(12, true);
+    const total = 14 + dib.length;
+    const out = new Uint8Array(total);
+    const ov = new DataView(out.buffer);
+    out[0] = 0x42; out[1] = 0x4d;
+    ov.setUint32(2, total, true);
+    ov.setUint32(10, 14 + hdr + (dv.getUint16(14, true) <= 8 ? ((dv.getUint32(32, true) || (1 << dv.getUint16(14, true))) * 4) : 0), true);
+    out.set(dib, 14);
+    ov.setInt32(22, h, true);
+    ov.setUint16(26, planes || 1, true);
+    return new Blob([out], { type: 'image/bmp' });
+  }
+
+  function loadImgBlob(blob) {
+    return new Promise((res, rej) => {
+      const u = URL.createObjectURL(blob);
+      const im = new Image();
+      im.onload = () => { URL.revokeObjectURL(u); res(im); };
+      im.onerror = e => { URL.revokeObjectURL(u); rej(e); };
+      im.src = u;
+    });
+  }
+
+  async function parseIco(buf) {
+    const view = new DataView(buf);
+    if (buf.byteLength < 6) throw new Error('Geçersiz ICO');
+    const count = view.getUint16(4, true);
+    const entries = [];
+    for (let i = 0; i < count; i++) {
+      const pos = 6 + i * 16;
+      if (pos + 16 > buf.byteLength) break;
+      const w = view.getUint8(pos) || 256;
+      const h = view.getUint8(pos + 1) || 256;
+      const bpp = view.getUint16(pos + 6, true);
+      const len = view.getUint32(pos + 8, true);
+      const off = view.getUint32(pos + 12, true);
+      if (off + len <= buf.byteLength && len > 0) {
+        entries.push({ w, h, bpp, bytes: new Uint8Array(buf, off, len) });
+      }
+    }
+    const frames = [];
+    for (const en of entries) {
+      const isPng = en.bytes.length >= 8 && en.bytes[0] === 0x89 && en.bytes[1] === 0x50 && en.bytes[2] === 0x4e && en.bytes[3] === 0x47;
+      const blob = isPng ? new Blob([en.bytes], { type: 'image/png' }) : dibToBmp(en.bytes);
+      if (!blob) continue;
+      try {
+        const im = await loadImgBlob(blob);
+        frames.push({ width: im.naturalWidth || en.w, height: im.naturalHeight || en.h, bpp: en.bpp || 32, blob, imgEl: im });
+      } catch (_) {}
+    }
+    return frames;
+  }
+
+  function clearIcOutputs() {
+    icState.outputs.forEach(o => { if (o.url) URL.revokeObjectURL(o.url); });
+    icState.outputs = [];
+    $('#icOutputsGrid').innerHTML = '';
+    $('#icOutputsSection').classList.add('hidden');
+  }
+
+  function resetIc() {
+    if (icState.url) URL.revokeObjectURL(icState.url);
+    clearIcOutputs();
+    icState.baseName = 'gorsel';
+    icState.ext = '';
+    icState.w = 0;
+    icState.h = 0;
+    icState.url = '';
+    icState.imgEl = null;
+    icState.icoFrames = [];
+    $('#icFileInput').value = '';
+    $('#icSourceBox').classList.add('hidden');
+    $('#icClearBtn').classList.add('hidden');
+    $('#icFramesBox').classList.add('hidden');
+    $('#icConvertBtn').disabled = true;
+    setStatus($('#icStatus'), '', '');
+    updateIcUi();
+  }
+
+  async function handleIcFile(file) {
+    if (!file) return;
+    setStatus($('#icStatus'), '', '');
+    try {
+      const ext = extOf(file.name);
+      const buf = await file.arrayBuffer();
+      icState.baseName = baseOf(file.name);
+      icState.ext = ext || 'bin';
+      icState.icoFrames = [];
+
+      const sigIco = buf.byteLength >= 4 && new DataView(buf).getUint16(0, true) === 0 && (new DataView(buf).getUint16(2, true) === 1 || new DataView(buf).getUint16(2, true) === 2);
+      if (ext === 'ico' || ext === 'cur' || sigIco) {
+        icState.ext = 'ico';
+        icState.icoFrames = await parseIco(buf);
+      }
+
+      let mainImg, prevBlob = file;
+      if (icState.icoFrames.length > 0) {
+        const best = [...icState.icoFrames].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+        mainImg = best.imgEl;
+        prevBlob = best.blob;
+      } else {
+        if (ext === 'svg' || file.type === 'image/svg+xml') {
+          prevBlob = new Blob([dec.decode(buf)], { type: 'image/svg+xml;charset=utf-8' });
+        }
+        mainImg = await loadImgBlob(prevBlob);
+      }
+
+      if (icState.url) URL.revokeObjectURL(icState.url);
+      icState.imgEl = mainImg;
+      icState.w = mainImg.naturalWidth || 256;
+      icState.h = mainImg.naturalHeight || 256;
+      icState.url = URL.createObjectURL(prevBlob);
+
+      $('#icPreviewImg').src = icState.url;
+      $('#icMetaExt').textContent = icState.ext.toUpperCase();
+      $('#icMetaDim').textContent = `${icState.w}×${icState.h}`;
+      $('#icMetaSize').textContent = fmtBytes(file.size);
+      $('#icMetaFrames').textContent = String(Math.max(1, icState.icoFrames.length));
+
+      if (icState.icoFrames.length > 0) {
+        $('#icFramesBox').classList.remove('hidden');
+        const chips = $('#icFramesChips');
+        chips.innerHTML = '';
+        icState.icoFrames.forEach((f, idx) => {
+          const sp = document.createElement('span');
+          sp.className = 'tag';
+          sp.textContent = `#${idx + 1} ${f.width}×${f.height} (${f.bpp}b)`;
+          chips.appendChild(sp);
+        });
+        if ($('#icTargetFormat').value === 'ico') $('#icTargetFormat').value = 'png';
+      } else {
+        $('#icFramesBox').classList.add('hidden');
+      }
+
+      $('#icSourceBox').classList.remove('hidden');
+      $('#icClearBtn').classList.remove('hidden');
+      $('#icConvertBtn').disabled = false;
+      updateIcUi();
+      setStatus($('#icStatus'), `${file.name} hazır.`, 'ok');
+    } catch (e) {
+      setStatus($('#icStatus'), 'Dosya açılamadı: ' + (e.message || 'Geçersiz görsel'), 'err');
+    }
+  }
+
+  function renderCanvasData(src, w, h, opaqueWhite) {
+    const cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = h;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    if (opaqueWhite) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      ctx.clearRect(0, 0, w, h);
+    }
+    ctx.drawImage(src, 0, 0, w, h);
+    return { cv, imgData: ctx.getImageData(0, 0, w, h) };
+  }
+
+  function encodeBmp(imgData) {
+    const { width: w, height: h, data } = imgData;
+    const pxBytes = w * h * 4;
+    const total = 54 + pxBytes;
+    const buf = new ArrayBuffer(total);
+    const dv = new DataView(buf);
+    const b = new Uint8Array(buf);
+    b[0] = 0x42; b[1] = 0x4d;
+    dv.setUint32(2, total, true);
+    dv.setUint32(10, 54, true);
+    dv.setUint32(14, 40, true);
+    dv.setInt32(18, w, true);
+    dv.setInt32(22, h, true);
+    dv.setUint16(26, 1, true);
+    dv.setUint16(28, 32, true);
+    dv.setUint32(34, pxBytes, true);
+    let p = 54;
+    for (let y = h - 1; y >= 0; y--) {
+      const row = y * w * 4;
+      for (let x = 0; x < w; x++) {
+        const i = row + x * 4;
+        b[p++] = data[i + 2];
+        b[p++] = data[i + 1];
+        b[p++] = data[i];
+        b[p++] = data[i + 3];
+      }
+    }
+    return new Blob([buf], { type: 'image/bmp' });
+  }
+
+  function cvBlob(cv, mime, q) {
+    return new Promise((res, rej) => {
+      cv.toBlob(bl => bl ? res(bl) : rej(new Error('Çıktı üretilemedi')), mime, q);
+    });
+  }
+
+  async function buildIcoBlob(items) {
+    const dirSize = 6 + items.length * 16;
+    let dataLen = 0;
+    items.forEach(it => { dataLen += it.bytes.byteLength; });
+    const out = new Uint8Array(dirSize + dataLen);
+    const dv = new DataView(out.buffer);
+    dv.setUint16(2, 1, true);
+    dv.setUint16(4, items.length, true);
+    let off = dirSize;
+    items.forEach((it, idx) => {
+      const pos = 6 + idx * 16;
+      out[pos] = it.w >= 256 ? 0 : it.w;
+      out[pos + 1] = it.h >= 256 ? 0 : it.h;
+      dv.setUint16(pos + 4, 1, true);
+      dv.setUint16(pos + 6, 32, true);
+      dv.setUint32(pos + 8, it.bytes.byteLength, true);
+      dv.setUint32(pos + 12, off, true);
+      out.set(it.bytes, off);
+      off += it.bytes.byteLength;
+    });
+    return new Blob([out], { type: 'image/x-icon' });
+  }
+
+  async function convertVariant(src, w, h, fmt, q, suffix) {
+    const { cv, imgData } = renderCanvasData(src, w, h, fmt === 'jpg');
+    let blob;
+    if (fmt === 'bmp') blob = encodeBmp(imgData);
+    else if (fmt === 'ico') {
+      const png = await cvBlob(cv, 'image/png', 1);
+      blob = await buildIcoBlob([{ w, h, bytes: new Uint8Array(await png.arrayBuffer()) }]);
+    } else {
+      const mimeMap = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
+      blob = await cvBlob(cv, mimeMap[fmt] || 'image/png', (fmt === 'jpg' || fmt === 'webp') ? q : undefined);
+    }
+    const filename = `${icState.baseName}${suffix ? '_' + suffix : ''}.${fmt}`;
+    return { filename, w, h, blob, url: URL.createObjectURL(blob), sizeLabel: fmtBytes(blob.size) };
+  }
+
+  async function runIcConvert() {
+    if (!icState.imgEl) return;
+    clearIcOutputs();
+    $('#icConvertBtn').disabled = true;
+    try {
+      const fmt = $('#icTargetFormat').value;
+      const q = Number($('#icQuality').value) / 100;
+      const multi = $('#icMultiToggle').checked;
+      const extractAll = (icState.ext === 'ico' || icState.icoFrames.length > 0) && $('#icExtractAll').checked;
+      const list = [];
+
+      if (fmt === 'ico' && multi && icState.sizes.size > 0) {
+        const sizes = Array.from(icState.sizes).sort((a, b) => a - b);
+        const pngs = [];
+        for (const sz of sizes) {
+          const { cv } = renderCanvasData(icState.imgEl, sz, sz, false);
+          const bl = await cvBlob(cv, 'image/png', 1);
+          pngs.push({ w: sz, h: sz, bytes: new Uint8Array(await bl.arrayBuffer()) });
+        }
+        const icoBlob = await buildIcoBlob(pngs);
+        list.push({
+          filename: `${icState.baseName}_${sizes.join('-')}.ico`,
+          w: sizes[sizes.length - 1],
+          h: sizes[sizes.length - 1],
+          blob: icoBlob,
+          url: URL.createObjectURL(icoBlob),
+          sizeLabel: `${fmtBytes(icoBlob.size)} (${sizes.length} boyut)`
+        });
+      } else {
+        if (extractAll && icState.icoFrames.length > 0) {
+          for (const fr of icState.icoFrames) {
+            list.push(await convertVariant(fr.imgEl, fr.width, fr.height, fmt, q, `${fr.width}x${fr.height}`));
+          }
+        }
+        if (multi && icState.sizes.size > 0) {
+          for (const sz of Array.from(icState.sizes).sort((a, b) => a - b)) {
+            if (!list.some(x => x.w === sz && x.h === sz)) {
+              list.push(await convertVariant(icState.imgEl, sz, sz, fmt, q, `${sz}x${sz}`));
+            }
+          }
+        }
+        if (list.length === 0) {
+          list.push(await convertVariant(icState.imgEl, icState.w, icState.h, fmt, q, ''));
+        }
+      }
+
+      icState.outputs = list;
+      const grid = $('#icOutputsGrid');
+      grid.innerHTML = '';
+      list.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'out-card';
+        const thumb = document.createElement('div');
+        thumb.className = 'out-thumb checkerboard';
+        const im = document.createElement('img');
+        im.src = item.url;
+        im.alt = item.filename;
+        thumb.appendChild(im);
+
+        const title = document.createElement('div');
+        title.className = 'mono';
+        title.style.cssText = 'font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+        title.textContent = item.filename;
+
+        const meta = document.createElement('div');
+        meta.className = 'mono';
+        meta.style.cssText = 'font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;';
+        meta.textContent = `${item.w}×${item.h} · ${item.sizeLabel}`;
+
+        const dl = document.createElement('a');
+        dl.className = 'btn ghost';
+        dl.href = item.url;
+        dl.download = item.filename;
+        dl.textContent = 'İndir';
+
+        card.appendChild(thumb);
+        card.appendChild(title);
+        card.appendChild(meta);
+        card.appendChild(dl);
+        grid.appendChild(card);
+      });
+
+      $('#icOutputsSummary').textContent = `${list.length} dosya hazır`;
+      $('#icOutputsSection').classList.remove('hidden');
+      setStatus($('#icStatus'), `${list.length} dosya oluşturuldu.`, 'ok');
+    } catch (e) {
+      setStatus($('#icStatus'), 'Dönüştürme hatası: ' + (e.message || ''), 'err');
+    } finally {
+      $('#icConvertBtn').disabled = !icState.imgEl;
+    }
+  }
+
+  $('#icDropZone').addEventListener('click', () => $('#icFileInput').click());
+  $('#icDropZone').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#icFileInput').click(); } });
+  $('#icDropZone').addEventListener('dragover', e => { e.preventDefault(); $('#icDropZone').classList.add('drag'); });
+  $('#icDropZone').addEventListener('dragleave', () => $('#icDropZone').classList.remove('drag'));
+  $('#icDropZone').addEventListener('drop', e => {
+    e.preventDefault();
+    $('#icDropZone').classList.remove('drag');
+    if (e.dataTransfer && e.dataTransfer.files[0]) handleIcFile(e.dataTransfer.files[0]);
+  });
+  $('#icFileInput').addEventListener('change', e => { if (e.target.files[0]) handleIcFile(e.target.files[0]); });
+  $('#icClearBtn').addEventListener('click', resetIc);
+  $('#icTargetFormat').addEventListener('change', updateIcUi);
+  $('#icMultiToggle').addEventListener('change', updateIcUi);
+  $('#icExtractAll').addEventListener('change', updateIcUi);
+  $('#icQuality').addEventListener('input', () => { $('#icQualityVal').textContent = $('#icQuality').value + '%'; });
+  $('#icAddSize').addEventListener('click', () => {
+    const v = parseInt($('#icCustomSize').value, 10);
+    if (isNaN(v) || v < 8 || v > 1024) return setStatus($('#icStatus'), '8-1024 arası piksel girin.', 'err');
+    icState.sizes.add(v);
+    $('#icCustomSize').value = '';
+    renderIcSizes();
+    updateIcUi();
+  });
+  $('#icCustomSize').addEventListener('input', () => {
+    const raw = $('#icCustomSize').value.trim();
+    if (!raw) return setStatus($('#icStatus'), '', '');
+    const v = parseInt(raw, 10);
+    if (isNaN(v) || v < 8 || v > 1024) setStatus($('#icStatus'), 'Boyut 8 ile 1024 px arasında olmalı.', 'err');
+    else setStatus($('#icStatus'), '', '');
+  });
+  $('#icConvertBtn').addEventListener('click', runIcConvert);
+  $('#icDownloadAll').addEventListener('click', () => {
+    icState.outputs.forEach((o, i) => {
+      setTimeout(() => {
+        const a = document.createElement('a');
+        a.href = o.url;
+        a.download = o.filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }, i * 130);
+    });
+  });
+
+  const edState = { img: null, natW: 0, natH: 0, ratio: 1, flipX: 1, flipY: 1, updatingDim: false };
+
+  function cropRect(w, h, mode) {
+    if (mode === 'free') return { x: 0, y: 0, w, h };
+    const [rw, rh] = mode.split(':').map(Number);
+    const target = rw / rh;
+    const cur = w / h;
+    if (cur > target) {
+      const cw = Math.round(h * target);
+      return { x: Math.round((w - cw) / 2), y: 0, w: cw, h };
+    }
+    const ch = Math.round(w / target);
+    return { x: 0, y: Math.round((h - ch) / 2), w, h: ch };
+  }
+
+  function renderEditor() {
+    if (!edState.img) return;
+    const outW = Math.max(1, Math.min(4096, parseInt($('#edWidth').value, 10) || 800));
+    const outH = Math.max(1, Math.min(4096, parseInt($('#edHeight').value, 10) || 600));
+    const rot = (parseInt($('#edRotate').value, 10) || 0) * Math.PI / 180;
+    const cr = cropRect(edState.natW, edState.natH, $('#edCropRatio').value);
+
+    const cv = $('#edCanvas');
+    cv.width = outW;
+    cv.height = outH;
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, outW, outH);
+
+    ctx.save();
+    ctx.translate(outW / 2, outH / 2);
+    ctx.rotate(rot);
+    ctx.scale(edState.flipX, edState.flipY);
+    const swap = Math.abs(Math.round((parseInt($('#edRotate').value, 10) || 0) / 90)) % 2 === 1;
+    const drawW = swap ? outH : outW;
+    const drawH = swap ? outW : outH;
+    ctx.drawImage(edState.img, cr.x, cr.y, cr.w, cr.h, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.restore();
+
+    const wm = $('#edWmText').value.trim();
+    if (wm) {
+      const fz = Math.max(10, Math.min(140, parseInt($('#edWmSize').value, 10) || 24));
+      const pad = Math.max(12, Math.round(fz * 0.7));
+      const pos = $('#edWmPos').value;
+      ctx.save();
+      ctx.font = `700 ${fz}px ${getComputedStyle(document.body).fontFamily}`;
+      ctx.fillStyle = $('#edWmColor').value;
+      ctx.globalAlpha = 0.85;
+      ctx.textBaseline = 'alphabetic';
+      let x = pad, y = outH - pad;
+      ctx.textAlign = 'left';
+      if (pos.indexOf('r') > -1) { ctx.textAlign = 'right'; x = outW - pad; }
+      if (pos.indexOf('t') > -1) { ctx.textBaseline = 'top'; y = pad; }
+      ctx.fillText(wm, x, y);
+      ctx.restore();
+    }
+
+    $('#edInfo').textContent = `Çıktı boyutu: ${outW}×${outH} px · Kırpma: ${cr.w}×${cr.h} px`;
+  }
+
+  $('#edFileInput').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const im = await loadImgBlob(f);
+      edState.img = im;
+      edState.natW = im.naturalWidth || 800;
+      edState.natH = im.naturalHeight || 600;
+      edState.ratio = edState.natW / edState.natH;
+      edState.flipX = 1;
+      edState.flipY = 1;
+      $('#edWidth').value = edState.natW;
+      $('#edHeight').value = edState.natH;
+      renderEditor();
+      setStatus($('#edStatus'), `${f.name} yüklendi.`, 'ok');
+    } catch (err) {
+      setStatus($('#edStatus'), 'Görsel yüklenemedi.', 'err');
+    }
+  });
+
+  $('#edWidth').addEventListener('input', () => {
+    const w = parseInt($('#edWidth').value, 10);
+    if (isNaN(w) || w < 1 || w > 4096) setStatus($('#edStatus'), 'Genişlik 1-4096 px olmalı.', 'err');
+    else setStatus($('#edStatus'), '', '');
+    if (!edState.img || edState.updatingDim || !$('#edLockRatio').checked) return;
+    edState.updatingDim = true;
+    if (w > 0) $('#edHeight').value = Math.max(1, Math.round(w / edState.ratio));
+    edState.updatingDim = false;
+  });
+
+  $('#edHeight').addEventListener('input', () => {
+    const h = parseInt($('#edHeight').value, 10);
+    if (isNaN(h) || h < 1 || h > 4096) setStatus($('#edStatus'), 'Yükseklik 1-4096 px olmalı.', 'err');
+    else setStatus($('#edStatus'), '', '');
+    if (!edState.img || edState.updatingDim || !$('#edLockRatio').checked) return;
+    edState.updatingDim = true;
+    if (h > 0) $('#edWidth').value = Math.max(1, Math.round(h * edState.ratio));
+    edState.updatingDim = false;
+  });
+
+  $('#edFlipH').addEventListener('click', () => { edState.flipX *= -1; renderEditor(); });
+  $('#edFlipV').addEventListener('click', () => { edState.flipY *= -1; renderEditor(); });
+  $('#edApplyBtn').addEventListener('click', () => {
+    if (!edState.img) return setStatus($('#edStatus'), 'Önce bir görsel seçin.', 'err');
+    renderEditor();
+    setStatus($('#edStatus'), 'Düzenleme uygulandı.', 'ok');
+  });
+  $('#edDownloadBtn').addEventListener('click', () => {
+    if (!edState.img) return toast('Önce görsel seçin');
+    renderEditor();
+    const a = document.createElement('a');
+    a.href = $('#edCanvas').toDataURL('image/png');
+    a.download = 'caki-duzenlenmis.png';
+    a.click();
+  });
+
+  function parseCsv(text, delim) {
+    const rows = [];
+    let row = [], cur = '', inQ = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i], next = text[i + 1];
+      if (inQ) {
+        if (ch === '"' && next === '"') { cur += '"'; i++; }
+        else if (ch === '"') inQ = false;
+        else cur += ch;
+      } else {
+        if (ch === '"') inQ = true;
+        else if (ch === delim) { row.push(cur); cur = ''; }
+        else if (ch === '\n' || ch === '\r') {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cur); cur = '';
+          if (row.some(c => c !== '')) rows.push(row);
+          row = [];
+        } else cur += ch;
+      }
+    }
+    if (cur.length > 0 || row.length > 0) {
+      row.push(cur);
+      if (row.some(c => c !== '')) rows.push(row);
+    }
+    return rows;
+  }
+
+  function escapeCsvCell(v, delim) {
+    const s = v === null || v === undefined ? '' : String(v);
+    if (s.includes('"') || s.includes(delim) || s.includes('\n') || s.includes('\r')) {
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+    return s;
+  }
+
+  $('#cjToJson').addEventListener('click', () => {
+    const delim = $('#cjDelim').value === '\\t' ? '\t' : $('#cjDelim').value;
+    const rows = parseCsv($('#cjIn').value, delim);
+    if (rows.length < 2) return setStatus($('#cjStatus'), 'Başlık ve en az 1 veri satırı gerekli.', 'err');
+    const headers = rows[0].map(h => h.trim());
+    const arr = rows.slice(1).map(r => {
+      const obj = {};
+      headers.forEach((h, idx) => { obj[h || `kolon_${idx + 1}`] = r[idx] !== undefined ? r[idx] : ''; });
+      return obj;
+    });
+    $('#cjOut').value = JSON.stringify(arr, null, 2);
+    setStatus($('#cjStatus'), `${arr.length} kayıt JSON dizisine çevrildi.`, 'ok');
+  });
+
+  $('#cjToCsv').addEventListener('click', () => {
+    const delim = $('#cjDelim').value === '\\t' ? '\t' : $('#cjDelim').value;
+    try {
+      const data = JSON.parse($('#cjIn').value);
+      if (!Array.isArray(data) || data.length === 0) throw new Error('JSON bir nesne dizisi olmalı.');
+      const keys = Array.from(new Set(data.flatMap(item => Object.keys(item || {}))));
+      const lines = [keys.map(k => escapeCsvCell(k, delim)).join(delim)];
+      data.forEach(item => {
+        lines.push(keys.map(k => escapeCsvCell(item ? item[k] : '', delim)).join(delim));
+      });
+      $('#cjOut').value = lines.join('\n');
+      setStatus($('#cjStatus'), `${data.length} satır CSV üretildi.`, 'ok');
+    } catch (e) {
+      setStatus($('#cjStatus'), 'JSON hatası: ' + e.message, 'err');
+    }
+  });
+  $('#cjCopy').addEventListener('click', () => copy($('#cjOut').value));
+
+  function updateTextCounts() {
+    const t = $('#ttIn').value;
+    const lines = t ? t.split(/\r?\n/) : [];
+    const words = t.trim() ? t.trim().split(/\s+/).length : 0;
+    const uniq = new Set(lines).size;
+    $('#ttChars').textContent = String(t.length);
+    $('#ttWords').textContent = String(words);
+    $('#ttLines').textContent = String(t ? lines.length : 0);
+    $('#ttUnique').textContent = String(t ? uniq : 0);
+  }
+
+  function toSlug(s) {
+    const map = { ç: 'c', ğ: 'g', ı: 'i', İ: 'i', ö: 'o', ş: 's', ü: 'u' };
+    return s
+      .toLowerCase()
+      .replace(/[çğıİöşü]/g, c => map[c] || c)
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  $('#ttIn').addEventListener('input', updateTextCounts);
+  $$('#texttools .btn[data-tt]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const op = btn.dataset.tt;
+      const raw = $('#ttIn').value;
+      const lines = raw.split(/\r?\n/);
+      if (op === 'sortAsc') $('#ttIn').value = [...lines].sort((a, b) => a.localeCompare(b, 'tr')).join('\n');
+      else if (op === 'sortDesc') $('#ttIn').value = [...lines].sort((a, b) => b.localeCompare(a, 'tr')).join('\n');
+      else if (op === 'dedup') $('#ttIn').value = Array.from(new Set(lines)).join('\n');
+      else if (op === 'trimEmpty') $('#ttIn').value = lines.filter(l => l.trim() !== '').join('\n');
+      else if (op === 'upper') $('#ttIn').value = raw.toLocaleUpperCase('tr');
+      else if (op === 'lower') $('#ttIn').value = raw.toLocaleLowerCase('tr');
+      else if (op === 'slug') $('#ttIn').value = toSlug(raw);
+      updateTextCounts();
+    });
+  });
+  $('#ttCopy').addEventListener('click', () => copy($('#ttIn').value));
+
+  function tickNow() {
+    const now = new Date();
+    const sec = Math.floor(now.getTime() / 1000);
+    $('#tsNow').textContent = `Şimdi: ${sec} s · ${now.getTime()} ms`;
+  }
+  setInterval(tickNow, 1000);
+
+  $('#tsUseNow').addEventListener('click', () => {
+    const now = new Date();
+    $('#tsEpochIn').value = String(Math.floor(now.getTime() / 1000));
+    const pad = n => String(n).padStart(2, '0');
+    $('#tsDateIn').value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    $('#tsToDateBtn').click();
+    $('#tsToEpochBtn').click();
+  });
+
+  $('#tsEpochIn').addEventListener('input', () => {
+    const raw = $('#tsEpochIn').value.trim();
+    if (!raw) { $('#tsIsoOut').textContent = ''; return; }
+    if (!Number.isFinite(Number(raw))) $('#tsIsoOut').textContent = 'Geçerli bir sayı girin.';
+    else $('#tsIsoOut').textContent = '';
+  });
+
+  $('#tsToDateBtn').addEventListener('click', () => {
+    const n = Number($('#tsEpochIn').value.trim());
+    if (!Number.isFinite(n)) { $('#tsDateOut').textContent = 'Geçersiz sayı'; return; }
+    const ms = Math.abs(n) < 1e11 ? n * 1000 : n;
+    const d = new Date(ms);
+    if (isNaN(d.getTime())) { $('#tsDateOut').textContent = 'Geçersiz tarih'; return; }
+    $('#tsDateOut').textContent = d.toLocaleString('tr-TR');
+    $('#tsIsoOut').textContent = d.toISOString();
+  });
+
+  $('#tsToEpochBtn').addEventListener('click', () => {
+    const val = $('#tsDateIn').value;
+    if (!val) return;
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return;
+    $('#tsEpochOut').textContent = String(Math.floor(d.getTime() / 1000)) + ' s';
+    $('#tsMsOut').textContent = `${d.getTime()} ms`;
+  });
+
+  function makeQR() {
+    const box = $('#qrBox');
+    if (typeof QRCode === 'undefined') return;
+    box.innerHTML = '';
+    new QRCode(box, {
+      text: $('#qrInput').value || ' ',
+      width: parseInt($('#qrSize').value, 10) || 300,
+      height: parseInt($('#qrSize').value, 10) || 300,
+      colorDark: $('#qrColor').value || '#181917',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+    box.dataset.done = '1';
+  }
+  $('#qrGen').addEventListener('click', makeQR);
+  $('#qrInput').addEventListener('input', debounce(makeQR, 300));
+  $('#qrSize').addEventListener('change', makeQR);
+  $('#qrColor').addEventListener('input', makeQR);
+  $('#qrDownload').addEventListener('click', () => {
+    const cv = $('#qrBox canvas');
+    if (!cv) return toast('Önce QR oluşturun');
+    const a = document.createElement('a');
+    a.href = cv.toDataURL('image/png');
+    a.download = 'caki-qr.png';
+    a.click();
+  });
+
+  function makeBarcode() {
+    const cv = $('#bcCanvas');
+    if (typeof JsBarcode === 'undefined') return;
+    const val = $('#bcInput').value.trim();
+    if (!val) { $('#bcErr').textContent = 'Değer girin.'; return; }
+    try {
+      JsBarcode(cv, val, { format: $('#bcFormat').value, lineColor: '#181917', background: '#ffffff', width: 2, height: 70, displayValue: true, margin: 10, fontSize: 15 });
+      $('#bcErr').textContent = '';
+      cv.dataset.done = '1';
+    } catch (e) {
+      $('#bcErr').textContent = e.message;
+    }
+  }
+  $('#bcGen').addEventListener('click', makeBarcode);
+  $('#bcFormat').addEventListener('change', makeBarcode);
+  $('#bcInput').addEventListener('input', debounce(makeBarcode, 350));
+  $('#bcDownload').addEventListener('click', () => {
+    const cv = $('#bcCanvas');
+    if (!cv || !cv.dataset.done) return toast('Önce barkod oluşturun');
+    const a = document.createElement('a');
+    a.href = cv.toDataURL('image/png');
+    a.download = 'caki-barkod.png';
+    a.click();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (!$('#calc').classList.contains('active')) return;
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (/^[0-9+\-*/().^%]$/.test(e.key)) { e.preventDefault(); triggerCalcKey(e.key); }
+    else if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); triggerCalcKey('='); }
+    else if (e.key === 'Backspace') { e.preventDefault(); triggerCalcKey('DEL'); }
+    else if (e.key === 'Escape') { e.preventDefault(); triggerCalcKey('C'); }
+  });
+
+  function hexToRgb(h) {
+    h = String(h).replace('#', '').trim();
+    if (h.length === 3) h = h.split('').map(c => c + c).join('');
+    const n = parseInt(h, 16);
+    if (isNaN(n)) return { r: 0, g: 0, b: 0 };
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+  function rgbToHex(r, g, b) {
+    return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+  }
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0;
+    const l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      h = max === r ? ((g - b) / d + (g < b ? 6 : 0)) : max === g ? ((b - r) / d + 2) : ((r - g) / d + 4);
+      h /= 6;
+    }
+    return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+  }
+  function hslToRgb(h, s, l) {
+    h = ((h % 360) + 360) % 360 / 360; s /= 100; l /= 100;
+    if (s === 0) return { r: l * 255, g: l * 255, b: l * 255 };
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const f = t => {
+      if (t < 0) t += 1; if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    };
+    return { r: f(h + 1 / 3) * 255, g: f(h) * 255, b: f(h - 1 / 3) * 255 };
+  }
+  let colLock = false;
+  function setFromHex(hex) {
+    if (colLock) return;
+    colLock = true;
+    const rgb = hexToRgb(hex), hsl = rgbToHsl(rgb.r, rgb.g, rgb.b), out = rgbToHex(rgb.r, rgb.g, rgb.b);
+    $('#colPick').value = out.toLowerCase();
+    $('#colHex').value = out;
+    $('#colRgb').value = `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+    $('#colHsl').value = `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`;
+    $('#colSwatch').style.background = out;
+    const box = $('#colShades'); box.innerHTML = '';
+    for (let i = 0; i < 10; i++) {
+      const p = i / 9;
+      let r, g, b;
+      if (p < 0.5) { const t = p / 0.5; r = rgb.r * (0.2 + 0.8 * t); g = rgb.g * (0.2 + 0.8 * t); b = rgb.b * (0.2 + 0.8 * t); }
+      else { const t = (p - 0.5) / 0.5; r = rgb.r + (255 - rgb.r) * t; g = rgb.g + (255 - rgb.g) * t; b = rgb.b + (255 - rgb.b) * t; }
+      const hx = rgbToHex(r, g, b);
+      const d = document.createElement('div');
+      d.style.background = hx; d.tabIndex = 0; d.title = hx;
+      d.addEventListener('click', () => copy(hx));
+      d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copy(hx); } });
+      box.appendChild(d);
+    }
+    $('#colSwatch').dataset.done = '1';
+    colLock = false;
+  }
+  $('#colPick').addEventListener('input', e => setFromHex(e.target.value));
+  $('#colHex').addEventListener('input', e => { if (/^#?[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(e.target.value.trim())) setFromHex(e.target.value); });
+  $('#colRgb').addEventListener('input', e => { const m = e.target.value.match(/(\d{1,3})\D+(\d{1,3})\D+(\d{1,3})/); if (m) setFromHex(rgbToHex(+m[1], +m[2], +m[3])); });
+  $('#colHsl').addEventListener('input', e => { const m = e.target.value.match(/(\d{1,3})\D+(\d{1,3})\D+(\d{1,3})/); if (m) { const rgb = hslToRgb(+m[1], +m[2], +m[3]); setFromHex(rgbToHex(rgb.r, rgb.g, rgb.b)); } });
+
+  function lum(rgb) {
+    const a = [rgb.r, rgb.g, rgb.b].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+  }
+  function updateContrast() {
+    const fg = hexToRgb($('#ctFg').value), bg = hexToRgb($('#ctBg').value);
+    const l1 = lum(fg), l2 = lum(bg);
+    const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    $('#ctPreview').style.color = rgbToHex(fg.r, fg.g, fg.b);
+    $('#ctPreview').style.background = rgbToHex(bg.r, bg.g, bg.b);
+    $('#ctRatio').textContent = ratio.toFixed(2) + ' : 1';
+    const box = $('#ctBadges'); box.innerHTML = '';
+    [['AA Normal (4.5)', ratio >= 4.5], ['AA Büyük (3.0)', ratio >= 3], ['AAA Normal (7.0)', ratio >= 7], ['AAA Büyük (4.5)', ratio >= 4.5]].forEach(([lbl, ok]) => {
+      const s = document.createElement('span');
+      s.textContent = (ok ? 'Uygun · ' : 'Yetersiz · ') + lbl;
+      s.className = ok ? 'pass' : 'fail';
+      box.appendChild(s);
+    });
+  }
+  $('#ctFg').addEventListener('input', updateContrast);
+  $('#ctBg').addEventListener('input', updateContrast);
+
+  const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  function b32enc(b) {
+    let bits = 0, val = 0, out = '';
+    for (const x of b) { val = (val << 8) | x; bits += 8; while (bits >= 5) { bits -= 5; out += B32[(val >>> bits) & 31]; } val &= (1 << bits) - 1; }
+    if (bits > 0) out += B32[(val << (5 - bits)) & 31];
+    while (out.length % 8 !== 0) out += '=';
+    return out;
+  }
+  function b32dec(s) {
+    const cl = s.toUpperCase().replace(/=+$/, '').replace(/\s/g, '');
+    let bits = 0, val = 0; const out = [];
+    for (const c of cl) { const i = B32.indexOf(c); if (i < 0) continue; val = (val << 5) | i; bits += 5; if (bits >= 8) { bits -= 8; out.push((val >>> bits) & 255); } val &= (1 << bits) - 1; }
+    return new Uint8Array(out);
+  }
+  function b58enc(b) {
+    if (!b.length) return '';
+    let z = 0; while (z < b.length && b[z] === 0) z++;
+    const dig = [];
+    for (let i = z; i < b.length; i++) {
+      let c = b[i];
+      for (let j = 0; j < dig.length; j++) { c += dig[j] << 8; dig[j] = c % 58; c = (c / 58) | 0; }
+      while (c > 0) { dig.push(c % 58); c = (c / 58) | 0; }
+    }
+    return '1'.repeat(z) + dig.reverse().map(x => B58[x]).join('');
+  }
+  function b58dec(s) {
+    s = s.trim(); if (!s) return new Uint8Array(0);
+    let z = 0; while (z < s.length && s[z] === '1') z++;
+    const bytes = [];
+    for (let i = z; i < s.length; i++) {
+      let c = B58.indexOf(s[i]); if (c < 0) continue;
+      for (let j = 0; j < bytes.length; j++) { c += bytes[j] * 58; bytes[j] = c & 255; c >>= 8; }
+      while (c > 0) { bytes.push(c & 255); c >>= 8; }
+    }
+    const out = new Uint8Array(z + bytes.length);
+    for (let i = 0; i < bytes.length; i++) out[z + bytes.length - 1 - i] = bytes[i];
+    return out;
+  }
+  const MORSE = { A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..', '0': '-----', '1': '.----', '2': '..---', '3': '...--', '4': '....-', '5': '.....', '6': '-....', '7': '--...', '8': '---..', '9': '----.' };
+  const MORSE_R = Object.fromEntries(Object.entries(MORSE).map(([k, v]) => [v, k]));
+  const LEET = { a: '4', b: '8', e: '3', g: '9', i: '1', l: '1', o: '0', s: '5', t: '7', z: '2' };
+  const LEET_R = Object.fromEntries(Object.entries(LEET).map(([k, v]) => [v, k]));
+
+  const CONV_LIST = [
+    { k: 'text', l: 'Metin' },
+    { k: 'base64', l: 'Base64' },
+    { k: 'url', l: 'URL' },
+    { k: 'hex', l: 'Hex' },
+    { k: 'binary', l: 'Binary' },
+    { k: 'octal', l: 'Oktal' },
+    { k: 'base32', l: 'Base32' },
+    { k: 'base58', l: 'Base58' },
+    { k: 'morse', l: 'Morse' },
+    { k: 'html', l: 'HTML Entity' },
+    { k: 'leet', l: 'Leet' }
+  ];
+
+  function encodeAll(t) {
+    const b = strToBytes(t);
+    let binS = ''; b.forEach(x => { binS += String.fromCharCode(x); });
+    return {
+      text: t,
+      base64: btoa(binS),
+      url: encodeURIComponent(t),
+      hex: Array.from(b, x => x.toString(16).padStart(2, '0')).join(' '),
+      binary: Array.from(b, x => x.toString(2).padStart(8, '0')).join(' '),
+      octal: Array.from(b, x => x.toString(8).padStart(3, '0')).join(' '),
+      base32: b32enc(b),
+      base58: b58enc(b),
+      morse: t.toUpperCase().split(/\s+/).map(w => w.split('').map(c => MORSE[c] || '').filter(Boolean).join(' ')).filter(Boolean).join(' / '),
+      html: Array.from(t, c => '&#' + c.codePointAt(0) + ';').join(''),
+      leet: t.replace(/[abegilostz]/gi, c => LEET[c.toLowerCase()] || c)
+    };
+  }
+  function decodeFrom(fmt, s) {
+    if (fmt === 'text') return s;
+    if (fmt === 'base64') return bytesToStr(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
+    if (fmt === 'url') return decodeURIComponent(s);
+    if (fmt === 'hex') { const cl = s.replace(/0x/gi, '').replace(/[^0-9a-fA-F]/g, ''); const o = []; for (let i = 0; i < cl.length; i += 2) o.push(parseInt(cl.slice(i, i + 2).padEnd(2, '0'), 16)); return bytesToStr(o); }
+    if (fmt === 'binary') { const cl = s.replace(/[^01]/g, ''); const o = []; for (let i = 0; i < cl.length; i += 8) o.push(parseInt(cl.slice(i, i + 8).padEnd(8, '0'), 2)); return bytesToStr(o); }
+    if (fmt === 'octal') { const cl = s.replace(/[^0-7]/g, ''); const o = []; for (let i = 0; i < cl.length; i += 3) o.push(parseInt(cl.slice(i, i + 3).padEnd(3, '0'), 8)); return bytesToStr(o); }
+    if (fmt === 'base32') return bytesToStr(b32dec(s));
+    if (fmt === 'base58') return bytesToStr(b58dec(s));
+    if (fmt === 'morse') return s.trim().split(/\s*\/\s*/).map(w => w.trim().split(/\s+/).map(c => MORSE_R[c] || '').join('')).join(' ');
+    if (fmt === 'html') return s.replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
+    if (fmt === 'leet') return s.replace(/[483901572]/g, c => LEET_R[c] || c);
+    return s;
+  }
+
+  function initConv() {
+    const sel = $('#convFrom'); sel.innerHTML = '';
+    CONV_LIST.forEach(x => sel.appendChild(new Option(x.l, x.k)));
+  }
+  $('#convRun').addEventListener('click', () => {
+    const box = $('#convOut'); box.innerHTML = '';
+    let txt;
+    try { txt = decodeFrom($('#convFrom').value, $('#convIn').value); }
+    catch (e) { box.innerHTML = `<div class="empty">Çözülemedi: ${e.message}</div>`; return; }
+    const all = encodeAll(txt);
+    CONV_LIST.forEach(x => {
+      const row = document.createElement('div'); row.className = 'conv-row';
+      const k = document.createElement('div'); k.className = 'k'; k.textContent = x.l;
+      const v = document.createElement('div'); v.className = 'v'; v.textContent = all[x.k] || '—';
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'c'; c.textContent = 'Kopyala';
+      c.addEventListener('click', () => copy(all[x.k] || ''));
+      row.appendChild(k); row.appendChild(v); row.appendChild(c);
+      box.appendChild(row);
+    });
+  });
+  $('#convClear').addEventListener('click', () => { $('#convIn').value = ''; $('#convOut').innerHTML = '<div class="empty">Dönüşüm sonuçları burada görünür.</div>'; });
+
+  renderIcSizes();
+  updateIcUi();
+  initConv();
+  updateCipherHint();
+  genUUIDs();
+  calcPct();
+  tickNow();
+  updateTextCounts();
+  route();
+  window.addEventListener('load', () => setTimeout(route, 50));
+})();
+</script>
+</body>
+</html>
